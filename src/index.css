@@ -1,0 +1,123 @@
+/*
+  Drop-in theme (src/index.css)
+  Tailwind v4 via @tailwindcss/vite. Raw values live in :root as --dp-*;
+  @theme maps them to Tailwind tokens, so components use bg-page, text-ink,
+  rounded-card, font-display, etc. The default Tailwind palette is turned off,
+  so bg-blue-500 and friends don't exist in this project.
+*/
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap");
+@import "tailwindcss";
+
+:root {
+  /* Surfaces */
+  --dp-page: #f1eadd;          /* page background (light ivory) */
+  --dp-card: #fcf6e8;          /* cards, panels */
+  --dp-field: #fffbf1;         /* input backgrounds */
+  --dp-sunken: #f7f0e2;        /* scheduled / inactive cards */
+  --dp-border: #ddcfb8;        /* card borders */
+  --dp-border-strong: #cdbfa6; /* inputs, quiet buttons, dashed outlines */
+  --dp-divider: #e6dac4;       /* lines inside cards */
+
+  /* Brand */
+  --dp-olive: #545b3e;         /* primary actions */
+  --dp-olive-dark: #3b4129;    /* primary hover, text on olive tint */
+  --dp-navy: #0e1a33;          /* text, nav, strong buttons */
+  --dp-navy-soft: #26324a;     /* active nav item, nav dividers */
+  --dp-camel: #c39a6b;         /* small accents only, never text or button fills */
+  --dp-ivory: #e6dac6;         /* topic chips, icon circles */
+  --dp-cream: #fcf2d9;         /* text on olive and navy */
+
+  /* Text */
+  --dp-ink: #0e1a33;           /* body text */
+  --dp-ink-muted: #5a5444;     /* secondary text, about 7:1 on cards */
+  --dp-ink-on-dark-muted: #d9d3c2; /* secondary text on navy */
+
+  /* Danger */
+  --dp-danger: #8a2e1f;
+  --dp-danger-border: #a3412c;
+
+  /* Status pairs: always background + text together */
+  --dp-open-bg: #e1e5cf;       --dp-open-fg: #3b4129;    /* open, done */
+  --dp-pending-bg: #f0e1ca;    --dp-pending-fg: #6b4a22; /* scheduled, waiting, notices */
+  --dp-active-bg: #0e1a33;     --dp-active-fg: #fcf2d9;  /* helping, your turn */
+  --dp-neutral-bg: #e4e1da;    --dp-neutral-fg: #4f4b43; /* closed, left */
+  --dp-problem-bg: #f2dcd5;    --dp-problem-fg: #8a2e1f; /* canceled, not present, errors */
+  --dp-helping-row: #e9eddb;   /* highlighted queue row */
+}
+
+@theme inline {
+  --color-*: initial;
+
+  --color-page: var(--dp-page);
+  --color-card: var(--dp-card);
+  --color-field: var(--dp-field);
+  --color-sunken: var(--dp-sunken);
+  --color-line: var(--dp-border);
+  --color-line-strong: var(--dp-border-strong);
+  --color-divider: var(--dp-divider);
+
+  --color-olive: var(--dp-olive);
+  --color-olive-dark: var(--dp-olive-dark);
+  --color-navy: var(--dp-navy);
+  --color-navy-soft: var(--dp-navy-soft);
+  --color-camel: var(--dp-camel);
+  --color-ivory: var(--dp-ivory);
+  --color-cream: var(--dp-cream);
+
+  --color-ink: var(--dp-ink);
+  --color-ink-muted: var(--dp-ink-muted);
+  --color-ink-on-dark-muted: var(--dp-ink-on-dark-muted);
+
+  --color-danger: var(--dp-danger);
+  --color-danger-border: var(--dp-danger-border);
+
+  --color-open-bg: var(--dp-open-bg);
+  --color-open-fg: var(--dp-open-fg);
+  --color-pending-bg: var(--dp-pending-bg);
+  --color-pending-fg: var(--dp-pending-fg);
+  --color-active-bg: var(--dp-active-bg);
+  --color-active-fg: var(--dp-active-fg);
+  --color-neutral-bg: var(--dp-neutral-bg);
+  --color-neutral-fg: var(--dp-neutral-fg);
+  --color-problem-bg: var(--dp-problem-bg);
+  --color-problem-fg: var(--dp-problem-fg);
+  --color-helping-row: var(--dp-helping-row);
+
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Shape language: only these three */
+  --radius-card: 14px;     /* cards, panels, dialogs, the big "#3" card */
+  --radius-control: 10px;  /* buttons, inputs, selects, messages */
+  --radius-pill: 9999px;   /* status badges, topic chips */
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    color: var(--dp-ink);
+    background: var(--dp-page);
+  }
+  h1, h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  :focus-visible {
+    outline: 2px solid var(--dp-olive);
+    outline-offset: 2px;
+  }
+}
+
+/* Motion: everything animated must survive this */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
