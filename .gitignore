@@ -25,7 +25,8 @@ dist-ssr
 
 # Environment
 .env
-.env.local
+.env.*
+!.env.example
 
 # Claude
 .claude/
