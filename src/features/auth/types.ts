@@ -1,4 +1,3 @@
-
 export type UserRole = 'student' | 'tutor' | 'professor';
 
 export interface Profile {
