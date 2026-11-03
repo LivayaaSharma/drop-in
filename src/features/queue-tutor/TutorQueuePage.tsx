@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { mockQueue } from './mockQueue';
+import QueueCard from './QueueCard';
 import type { QueueEntry, QueueStatus } from './types';
 
 export default function TutorQueuePage() {
-  // Store student queue entries in React state
   const [entries, setEntries] = useState<QueueEntry[]>(mockQueue);
 
-  // Update a specific student's status
   function updateStatus(id: string, status: QueueStatus) {
     setEntries((previousEntries) =>
       previousEntries.map((entry) =>
@@ -15,87 +14,64 @@ export default function TutorQueuePage() {
     );
   }
 
-  const students = entries // Compares timestamps, placing earlier arrivals first.
-    .filter((entry) => entry.status === 'waiting' || entry.status === 'helping')
+  const helpingStudents = entries.filter((entry) => entry.status === 'helping');
+
+  const waitingStudents = entries
+    .filter((entry) => entry.status === 'waiting')
     .sort(
       (a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime(),
     );
 
   return (
     <main className="mx-auto max-w-4xl p-6">
-      <h1 className="text-3xl font-bold">Tutor Queue</h1>
+      <h1 className="text-3xl font-bold text-ink">Tutor Queue</h1>
 
       <p className="mt-2 text-gray-600">
-        {entries.filter((entry) => entry.status === 'waiting').length} students
-        waiting
+        {waitingStudents.length} students waiting
       </p>
 
-      <div className="mt-6 space-y-4">
-        {students.map((student, index) => (
-          // Generates a React element for every student.
-          <article
-            key={student.id} // Helps React track individual queue entries.
-            className="rounded-lg border p-4"
-          >
-            <h2 className="text-xl font-semibold">
-              #{index + 1} - {student.studentName}
-            </h2>
+      <section className="mt-8">
+        <h2 className="mb-4 text-2xl font-semibold text-ink">
+          Currently Helping ({helpingStudents.length})
+        </h2>
 
-            <p className="mt-2 text-ink">
-              <strong>Topic:</strong> {student.topic}
-            </p>
+        {helpingStudents.length > 0 ? (
+          <div className="space-y-4">
+            {helpingStudents.map((student) => (
+              <QueueCard
+                key={student.id}
+                student={student}
+                onStatusChange={updateStatus}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-gray-600">
+            No students are currently being helped.
+          </p>
+        )}
+      </section>
 
-            <p className="text-ink">
-              <strong>Question:</strong> {student.question}
-            </p>
+      <section className="mt-8">
+        <h2 className="mb-4 text-2xl font-semibold text-ink">
+          Waiting Queue ({waitingStudents.length})
+        </h2>
 
-            <p className="mt-2 text-ink">
-              <strong>Status:</strong>{' '}
-              {student.status
-                .replaceAll('_', ' ')
-                .replace(/\b\w/g, (letter) => letter.toUpperCase())}
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={student.status === 'helping'}
-                onClick={() => updateStatus(student.id, 'helping')}
-                className="rounded-control bg-olive px-4 py-2 text-cream
-                           transition-colors duration-200
-                           hover:brightness-75
-                           disabled:opacity-50"
-              >
-                Helping
-              </button>
-
-              <button
-                type="button"
-                onClick={() => updateStatus(student.id, 'done')}
-                className="rounded-control border border-olive px-4 py-2 text-ink
-                           transition-colors duration-200
-                           hover:bg-olive hover:text-cream"
-              >
-                Done
-              </button>
-
-              <button
-                type="button"
-                onClick={() => updateStatus(student.id, 'not_present')}
-                className="rounded-control border border-olive px-4 py-2 text-ink
-                           transition-colors duration-200
-                           hover:bg-olive hover:text-cream"
-              >
-                Not Present
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      {students.length === 0 && (
-        <p className="mt-6 text-ink">No students currently in the queue.</p>
-      )}
+        {waitingStudents.length > 0 ? (
+          <div className="space-y-4">
+            {waitingStudents.map((student, index) => (
+              <QueueCard
+                key={student.id}
+                student={student}
+                position={index + 1}
+                onStatusChange={updateStatus}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-gray-600">No students are currently waiting.</p>
+        )}
+      </section>
     </main>
   );
 }
