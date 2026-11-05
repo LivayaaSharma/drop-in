@@ -46,7 +46,7 @@ export default function TutorQueuePage() {
             ))}
           </div>
         ) : (
-          <p className="text-gray-600">
+          <p className="text-ink-muted">
             No students are currently being helped.
           </p>
         )}
@@ -69,7 +69,7 @@ export default function TutorQueuePage() {
             ))}
           </div>
         ) : (
-          <p className="text-gray-600">No students are currently waiting.</p>
+          <p className="text-ink-muted">No students are currently waiting.</p>
         )}
       </section>
     </main>

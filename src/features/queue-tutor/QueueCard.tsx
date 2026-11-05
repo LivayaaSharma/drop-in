@@ -16,7 +16,7 @@ export default function QueueCard({
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
   return (
-    <article className="rounded-lg border border-olive p-4">
+    <article className="rounded-card border border-olive p-4">
       <h3 className="text-xl font-semibold text-ink">
         {position !== undefined && `#${position} - `}
         {student.studentName}
