@@ -1,26 +1,28 @@
-
-import type { QueueEntry } from "./types";
+import type { QueueEntry } from './types';
 
 export const mockQueue: QueueEntry[] = [
   {
-    id: "1",
-    studentName: "Livayaa Sharma",
-    topic: "Pointers",
-    question: "Why am I getting a segmentation fault?",
-    joinedAt: "2026-10-29T10:00:00",
+    id: '1',
+    studentName: 'Livayaa Sharma',
+    topic: 'Pointers',
+    question: 'Why am I getting a segmentation fault?',
+    joinedAt: '2026-10-29T10:00:00',
+    status: 'waiting',
   },
   {
-    id: "2",
-    studentName: "Anthony Edwards Jr.",
-    topic: "Linked Lists",
-    question: "How do I delete a node?",
-    joinedAt: "2026-10-29T10:05:00",
+    id: '2',
+    studentName: 'Anthony Edwards Jr.',
+    topic: 'Linked Lists',
+    question: 'How do I delete a node?',
+    joinedAt: '2026-10-29T10:05:00',
+    status: 'waiting',
   },
   {
-    id: "3",
-    studentName: "Joseph Almero",
-    topic: "Recursion",
-    question: "How do I identify my base case?",
-    joinedAt: "2026-10-29T10:10:00",
+    id: '3',
+    studentName: 'Joseph Almero',
+    topic: 'Recursion',
+    question: 'How do I identify my base case?',
+    joinedAt: '2026-10-29T10:10:00',
+    status: 'waiting',
   },
 ];
