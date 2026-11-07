@@ -19,8 +19,7 @@ function DashboardPage() {
       <div className="mt-8 flex flex-wrap gap-4">
         <Link
           to="/tutor"
-          className="rounded-control bg-olive px-5 py-3 text-cream hover:opacity-90"
-        >
+          className="rounded-control border border-olive px-5 py-3 hover:bg-field"        >
           View Tutor Queue
         </Link>
 
