@@ -31,5 +31,5 @@ create table public.queue_entries (
   joined_at timestamptz default now() not null, -- timestamp when student joined
   helped_at timestamptz, -- timestamp when tutor/session started
   finished_at timestamptz -- timestamp when tutor/session ended
-  group_id uuid,
+  group_id uuid
 );

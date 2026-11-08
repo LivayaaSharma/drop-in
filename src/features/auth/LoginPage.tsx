@@ -1,21 +1,49 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../../lib/supabase';
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    setMessage('');
 
     if (!email || !password) {
       setMessage('Please fill in all fields.');
       return;
     }
 
-    setMessage('Login form submitted! (we need to connect this to the supabase)');
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password,
+      });
+
+      if (error) {
+        if (error.message === 'Invalid login credentials') {
+          setMessage('Incorrect email or password.');
+        } else {
+          setMessage(error.message);
+        }
+        return;
+      }
+
+      navigate('/dashboard');
+    } catch {
+      setMessage('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -44,7 +72,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="netid@university.edu"
-              className="w-full rounded-control border border-black/15 bg-field px-4 py-3  outline-none focus:border-olive"
+              className="w-full rounded-control border border-black/15 bg-field px-4 py-3 outline-none focus:border-olive"
               required
             />
           </div>
@@ -75,13 +103,18 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {message && (<p role="status" className="rounded-control bg-field p-3 text-sm text-ink">{message}</p>)}
+          {message && (
+            <p role="alert" className="rounded-control bg-field p-3 text-sm text-ink">
+              {message}
+            </p>
+          )}
 
           <button
             type="submit"
-            className="w-full rounded-control bg-olive px-5 py-3 font-medium text-cream hover:opacity-90"
+            disabled={loading}
+            className="w-full rounded-control bg-olive px-5 py-3 font-medium text-cream hover:opacity-90 disabled:opacity-50"
           >
-            Log In
+            {loading ? 'Logging in...' : 'Log In'}
           </button>
 
         </form>
