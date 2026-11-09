@@ -4,6 +4,7 @@ import TutorQueuePage from './features/queue-tutor/TutorQueuePage';
 import LoginPage from './features/auth/LoginPage';
 import SignupPage from './features/auth/SignupPage';
 import SessionList from './features/queue-student/SessionList'; //TEMP (Liv)
+import JoinQueueForm from './features/queue-student/JoinQueueForm'; //TEMP (Liv)
 
 function DashboardPage() {
   return (
@@ -71,6 +72,8 @@ export default function App() {
       <Route path="/tutor" element={<TutorPage />} />
 
       <Route path="/sessions" element={<SessionList />} />    {/* TEMP (Liv) */}
+
+      <Route path="/join" element={<JoinQueueForm />} />    {/* TEMP (Liv) */}
 
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
