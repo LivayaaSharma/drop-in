@@ -1,4 +1,5 @@
-export type QueueStatus = 'waiting' | 'helping' | 'done' | 'not_present';
+export type QueueStatus =
+  'waiting' | 'helping' | 'done' | 'not_present' | 'left';
 
 export interface QueueEntry {
   id: string;
