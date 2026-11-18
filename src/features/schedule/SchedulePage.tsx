@@ -1,20 +1,46 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase'
 import AddOfficeHoursForm from './AddOfficeHoursForm'
 import WeeklySchedule from './WeeklySchedule'
-import { fakeOfficeHours } from './fakeOfficeHours'
+import { addOfficeHour, getOfficeHours } from './scheduleApi'
 import type { NewOfficeHour, OfficeHour } from './types'
 
 export default function SchedulePage() {
-  const [blocks, setBlocks] = useState<OfficeHour[]>(fakeOfficeHours)
+  const [blocks, setBlocks] = useState<OfficeHour[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
-  function handleAdd(newBlock: NewOfficeHour) {
-    const block: OfficeHour = {
-      ...newBlock,
-      id: crypto.randomUUID(),
-      host_id: 'tutor-1',
-      status: 'scheduled',
+  useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      try {
+        const data = await getOfficeHours()
+        if (!cancelled) setBlocks(data)
+      } catch (err) {
+  console.error('getOfficeHours failed:', err instanceof Error ? err.message : JSON.stringify(err))
+  if (!cancelled) {
+    setLoadError('Could not load office hours. Please try again.')
+  }
+}
+      finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-    setBlocks((prev) => [...prev, block])
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function handleAdd(newBlock: NewOfficeHour) {
+    const { data } = await supabase.auth.getUser()
+    if (!data.user) {
+      throw new Error('You need to be logged in to add office hours.')
+    }
+    const saved = await addOfficeHour(newBlock, data.user.id)
+    setBlocks((prev) => [...prev, saved])
   }
 
   return (
@@ -24,7 +50,13 @@ export default function SchedulePage() {
         <AddOfficeHoursForm onSubmit={handleAdd} />
       </div>
       <div className="mt-8">
-        <WeeklySchedule blocks={blocks} />
+        {loading && <p className="text-ink-muted">Loading office hours...</p>}
+        {loadError && (
+          <p className="rounded-control bg-problem-bg px-3 py-2 text-problem-fg">
+            {loadError}
+          </p>
+        )}
+        {!loading && !loadError && <WeeklySchedule blocks={blocks} />}
       </div>
     </div>
   )
