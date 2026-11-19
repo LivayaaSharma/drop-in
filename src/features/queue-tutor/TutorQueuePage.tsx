@@ -26,7 +26,7 @@ export default function TutorQueuePage() {
     <main className="mx-auto max-w-4xl p-6">
       <h1 className="text-3xl font-bold text-ink">Tutor Queue</h1>
 
-      <p className="mt-2 text-gray-600">
+      <p className="mt-2 text-ink-muted">
         {waitingStudents.length} students waiting
       </p>
 
