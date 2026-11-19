@@ -1,7 +1,7 @@
-import type { QueueEntry, QueueStatus } from './types';
+import type { TutorQueueEntry, QueueStatus } from './types';
 
 interface QueueCardProps {
-  student: QueueEntry;
+  student: TutorQueueEntry;
   position?: number;
   onStatusChange: (id: string, status: QueueStatus) => void;
 }

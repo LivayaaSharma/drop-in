@@ -1,7 +1,8 @@
-export type QueueStatus =
-  'waiting' | 'helping' | 'done' | 'not_present' | 'left';
+import type { QueueEntryStatus } from '../queue-student/types';
 
-export interface QueueEntry {
+export type QueueStatus = QueueEntryStatus;
+
+export interface TutorQueueEntry {
   id: string;
   studentName: string;
   topic: string;

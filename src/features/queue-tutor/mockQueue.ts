@@ -1,6 +1,6 @@
-import type { QueueEntry } from './types';
+import type { TutorQueueEntry } from './types';
 
-export const mockQueue: QueueEntry[] = [
+export const mockQueue: TutorQueueEntry[] = [
   {
     id: '1',
     studentName: 'Livayaa Sharma',

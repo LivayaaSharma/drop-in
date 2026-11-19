@@ -3,13 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 
 import QueueCard from './QueueCard';
 import { fetchTutorQueue } from './queueService';
-import type { QueueEntry, QueueStatus } from './types';
+import type { TutorQueueEntry, QueueStatus } from './types';
 
 export default function TutorQueuePage() {
   const [searchParams] = useSearchParams();
   const officeHoursId = searchParams.get('officeHoursId');
 
-  const [entries, setEntries] = useState<QueueEntry[]>([]);
+  const [entries, setEntries] = useState<TutorQueueEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

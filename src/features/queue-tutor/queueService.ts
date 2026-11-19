@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import type { QueueEntry, QueueStatus } from './types';
+import type { TutorQueueEntry, QueueStatus } from './types';
 
 const validStatuses: QueueStatus[] = [
   'waiting',
@@ -15,7 +15,7 @@ function isQueueStatus(value: string): value is QueueStatus {
 
 export async function fetchTutorQueue(
   officeHoursId: string,
-): Promise<QueueEntry[]> {
+): Promise<TutorQueueEntry[]> {
   const { data, error } = await supabase
     .from('queue_entries')
     .select(
