@@ -101,6 +101,7 @@
     font-family: var(--font-body);
     color: var(--dp-ink);
     background: var(--dp-page);
+    font-size: 17px; /* base bump: scales the whole app up a notch */
   }
   h1, h2 {
     font-family: var(--font-display);

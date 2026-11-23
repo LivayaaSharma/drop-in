@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import Button from '../../components/ui/Button';
+import AuthBrand from './AuthBrand';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -47,23 +49,14 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border bg-card p-8">
-
-        <div className="mb-8 text-center">
-          <h1 className="font-display text-4xl">
-            Drop-in
-          </h1>
-          <p className="mt-3 text-sm">
-            Welcome back! Sign in to continue.
-          </p>
-        </div>
+    <main className="flex min-h-screen items-center justify-center bg-page px-4 py-12">
+      <div className="w-full max-w-md rounded-card border border-line bg-card p-8 shadow-sm">
+        <AuthBrand subtitle="Sign in with your university email." />
 
         <form onSubmit={handleSubmit} className="space-y-5">
-
           <div>
-            <label htmlFor="email" className="mb-2 text-sm font-medium">
-              University Email
+            <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink">
+              University email
             </label>
 
             <input
@@ -72,31 +65,31 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="netid@university.edu"
-              className="w-full rounded-control border border-black/15 bg-field px-4 py-3 outline-none focus:border-olive"
+              className="w-full rounded-control border border-line-strong bg-field px-4 py-3 text-ink outline-none transition-colors focus:border-olive"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-2 text-sm font-medium">
+            <label htmlFor="password" className="mb-2 block text-sm font-medium text-ink">
               Password
             </label>
 
-            <div className="flex rounded-control border border-olive">
+            <div className="flex items-stretch rounded-control border border-line-strong bg-field transition-colors focus-within:border-olive">
               <input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="min-w-0 flex-1 bg-transparent px-4 py-3 outline-none"
+                className="min-w-0 flex-1 bg-transparent px-4 py-3 text-ink outline-none"
                 required
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="px-4 text-sm text-ink/60"
+                className="px-4 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
@@ -104,28 +97,25 @@ export default function LoginPage() {
           </div>
 
           {message && (
-            <p role="alert" className="rounded-control bg-field p-3 text-sm text-ink">
+            <p
+              role="alert"
+              className="rounded-control border border-danger-border bg-problem-bg p-3 text-sm text-problem-fg"
+            >
               {message}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-control bg-olive px-5 py-3 font-medium text-cream hover:opacity-90 disabled:opacity-50"
-          >
-            {loading ? 'Logging in...' : 'Log In'}
-          </button>
-
+          <Button type="submit" full disabled={loading}>
+            {loading ? 'Signing in…' : 'Log in'}
+          </Button>
         </form>
 
-        <p className="mt-8 text-center text-sm">
+        <p className="mt-8 text-center text-sm text-ink-muted">
           Don't have an account?{' '}
-          <Link to="/signup" className="font-semibold text-olive underline">
+          <Link to="/signup" className="font-semibold text-olive hover:text-olive-dark">
             Sign up
           </Link>
         </p>
-
       </div>
     </main>
   );
