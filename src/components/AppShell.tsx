@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
+import Logo from './ui/Logo';
 
 /*
   AppShell — the app chrome (top nav + page frame) that wraps the signed-in
@@ -25,12 +26,7 @@ const links: NavItem[] = [
 function Wordmark() {
   return (
     <Link to="/dashboard" className="flex items-center gap-2">
-      <span className="flex h-8 w-8 items-center justify-center rounded-control bg-navy text-cream">
-        {/* speech-bubble mark: office hours = a conversation */}
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-          <path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
-        </svg>
-      </span>
+      <Logo className="h-8 w-8" />
       <span className="font-display text-2xl text-ink">Drop-in</span>
     </Link>
   );

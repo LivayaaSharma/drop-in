@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { QueueEntry } from './types';
 import { FakeQueueService } from './queueService';
 import { getPosition, peopleAhead, waitingForSession } from './queueRules';
-import { CURRENT_STUDENT_ID, mockSessions } from './mockData';
+import { CURRENT_STUDENT_ID, mockSessions, getHostName } from './mockData';
 
 // One shared fake service instance. Later this becomes the real
 // SupabaseQueueService, injected instead of created here.
@@ -49,8 +49,8 @@ export default function WaitingView() {
 
   if (!myEntry) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-page p-4">
-        <div className="w-full max-w-md rounded-card border border-line bg-card p-8 text-center">
+      <main className="mx-auto max-w-md">
+        <div className="w-full rounded-card border border-line bg-card p-8 text-center">
           <p className="font-display text-xl text-ink">You left the line.</p>
           <p className="mt-2 text-ink-muted">
             You can join again from the open sessions page.
@@ -65,8 +65,8 @@ export default function WaitingView() {
   const waiting = waitingForSession(entries, SESSION_ID);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-page p-4">
-      <div className="w-full max-w-md rounded-card border border-line bg-card p-6 shadow-sm sm:p-8">
+    <main className="mx-auto max-w-md">
+      <div className="animate-fade-up w-full rounded-card border border-line bg-card p-6 shadow-sm sm:p-8">
         {/* Session header */}
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -77,6 +77,11 @@ export default function WaitingView() {
               {session?.location}
               {session ? ` · until ${formatTime(session.ends_at)}` : ''}
             </p>
+            {session && (
+              <p className="text-sm text-ink-muted">
+                Hosted by {getHostName(session.host_id)}
+              </p>
+            )}
           </div>
           <span className="rounded-pill bg-open-bg px-3 py-1 text-xs font-medium text-open-fg">
             Live

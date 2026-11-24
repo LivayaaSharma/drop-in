@@ -13,7 +13,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
   size: 'md' (default) or 'sm'. full: stretch to the container width.
 */
 
-type Variant = 'primary' | 'dark' | 'quiet' | 'danger';
+type Variant = 'primary' | 'dark' | 'quiet' | 'accent' | 'danger';
 type Size = 'sm' | 'md';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -33,6 +33,9 @@ const variants: Record<Variant, string> = {
   primary: 'bg-olive text-cream hover:bg-olive-dark',
   dark: 'bg-navy text-cream hover:bg-navy-soft',
   quiet: 'border border-line-strong text-ink hover:bg-field',
+  // accent: a light, clearly-clickable action. Olive outline + tint, no solid
+  // fill, so it never looks like an already-selected state.
+  accent: 'border border-olive bg-field text-olive-dark hover:bg-sunken',
   danger: 'border border-danger-border text-danger hover:bg-problem-bg',
 };
 

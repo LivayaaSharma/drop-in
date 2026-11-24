@@ -2,22 +2,16 @@ import { Routes, Route, Navigate, Link } from 'react-router-dom';
 
 import AppShell from './components/AppShell';
 import PageHeader from './components/ui/PageHeader';
-import Badge from './components/ui/Badge';
 import EmptyState from './components/ui/EmptyState';
 
 import TutorQueuePage from './features/queue-tutor/TutorQueuePage';
 import LoginPage from './features/auth/LoginPage';
 import SignupPage from './features/auth/SignupPage';
 import SessionList from './features/queue-student/SessionList'; //TEMP (Liv)
+import JoinQueueForm from './features/queue-student/JoinQueueForm'; //TEMP (Liv)
 import WaitingView from './features/queue-student/WaitingView'; //TEMP (Liv)
+import SessionCard from './features/queue-student/SessionCard';
 import { mockSessions, mockQueueEntries } from './features/queue-student/mockData';
-
-function formatTimeRange(startIso: string, endIso: string): string {
-  const opts: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
-  return `${new Date(startIso).toLocaleTimeString([], opts)} – ${new Date(
-    endIso,
-  ).toLocaleTimeString([], opts)}`;
-}
 
 function waitingCount(sessionId: string): number {
   return mockQueueEntries.filter(
@@ -37,7 +31,7 @@ function DashboardPage() {
   return (
     <div className="space-y-10">
       {/* Hero */}
-      <section className="overflow-hidden rounded-card bg-navy px-7 py-9 text-cream sm:px-10 sm:py-12">
+      <section className="animate-fade-up overflow-hidden rounded-card bg-navy px-7 py-9 text-cream sm:px-10 sm:py-12">
         <p className="text-sm font-medium text-ink-on-dark-muted">
           {openSessions.length > 0
             ? `${openSessions.length} open now`
@@ -86,46 +80,22 @@ function DashboardPage() {
             />
           </div>
         ) : (
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {openSessions.map((session) => {
-              const inLine = waitingCount(session.id);
-              return (
-                <Link key={session.id} to="/sessions" className="block">
-                  <article className="flex h-full flex-col rounded-card border border-line bg-card p-6 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_8px_24px_-14px_rgba(14,26,51,0.5)]">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-display text-xl text-ink">
-                        {session.course}
-                      </h3>
-                      <Badge tone="open" dot>
-                        Open
-                      </Badge>
-                    </div>
-                    {session.topic && (
-                      <p className="mt-1 text-ink-muted">{session.topic}</p>
-                    )}
-                    <p className="mt-4 text-sm text-ink-muted">
-                      {session.location}
-                    </p>
-                    <p className="text-sm text-ink-muted">
-                      {formatTimeRange(session.starts_at, session.ends_at)}
-                    </p>
-                    <div className="mt-5 flex items-center justify-between border-t border-divider pt-4">
-                      <span className="text-sm font-medium text-ink">
-                        {inLine === 0
-                          ? 'No one waiting yet'
-                          : `${inLine} in line`}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-sm font-medium text-olive">
-                        Join line
-                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </span>
-                    </div>
-                  </article>
-                </Link>
-              );
-            })}
+          <div className="stagger mt-5 grid gap-4 lg:grid-cols-2">
+            {openSessions.map((session) => (
+              <SessionCard
+                key={session.id}
+                session={session}
+                inLine={waitingCount(session.id)}
+                action={
+                  <Link
+                    to="/join"
+                    className="rounded-control bg-olive px-5 py-2.5 text-[15px] font-medium text-cream transition-colors hover:bg-olive-dark"
+                  >
+                    Join line
+                  </Link>
+                }
+              />
+            ))}
           </div>
         )}
       </section>
@@ -169,6 +139,7 @@ export default function App() {
         <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/tutor" element={<TutorQueuePage />} />
         <Route path="/sessions" element={<SessionList />} />{/* TEMP (Liv) */}
+        <Route path="/join" element={<JoinQueueForm />} />{/* TEMP (Liv) */}
         <Route path="/waiting" element={<WaitingView />} />{/* TEMP (Liv) */}
       </Route>
 
