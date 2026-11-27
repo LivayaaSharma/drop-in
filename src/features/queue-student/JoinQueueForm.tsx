@@ -6,12 +6,14 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { formatTimeRange } from './SessionCard';
 
+// Standard discussion-topic buckets, same idea as Ed's categories. Class-specific
+// topics (e.g. the session's own topic shown first) are planned for later — see
+// docs-local/NOTES-future-work.md.
 const TOPIC_OPTIONS = [
-  'Pointers',
-  'Linked Lists',
-  'Recursion',
-  'Debugging',
-  'Lab setup',
+  'Homework',
+  'Lab',
+  'Exam review',
+  'Concept question',
   'Other',
 ];
 
