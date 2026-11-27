@@ -74,10 +74,23 @@ export class FakeQueueService implements QueueService {
   }
 
   async editQuestion(entryId: string, question: string): Promise<void> {
+    // Editing is only allowed while waiting. If a tutor has already moved the
+    // student to 'helping' (or any other status), reject the edit. See spec 7.3
+    // and the allowed-transitions table 8.4 (waiting -> waiting only).
+    const entry = this.entries.find((e) => e.id === entryId);
+    if (entry && entry.status !== 'waiting') {
+      throw new Error("You can only edit your question while you're waiting in line.");
+    }
     this.update(entryId, (e) => ({ ...e, question }));
   }
 
   async leave(entryId: string): Promise<void> {
+    // Leaving is only allowed while waiting (spec 7.4, transition waiting ->
+    // left). Once being helped or finished, leaving is rejected.
+    const entry = this.entries.find((e) => e.id === entryId);
+    if (entry && entry.status !== 'waiting') {
+      throw new Error("You can only leave the line while you're waiting.");
+    }
     this.update(entryId, (e) => ({ ...e, status: 'left' }));
   }
 
