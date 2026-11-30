@@ -1,0 +1,52 @@
+import type { OfficeHour } from './types';
+
+export const fakeOfficeHours: OfficeHour[] = [
+  {
+    id: '1',
+    host_id: 'tutor-1',
+    course: 'CS10B',
+    topic: 'Recursion',
+    location: 'WCH 110',
+    starts_at: '2026-10-26T14:00:00',
+    ends_at: '2026-10-26T15:00:00',
+    status: 'scheduled',
+  },
+  {
+    id: '2',
+    host_id: 'tutor-2',
+    course: 'CS10C',
+    location: 'Zoom',
+    starts_at: '2026-10-27T10:00:00',
+    ends_at: '2026-10-27T11:30:00',
+    status: 'open',
+  },
+  {
+    id: '3',
+    host_id: 'tutor-1',
+    course: 'CS10B',
+    topic: 'Midterm review',
+    location: 'WCH 110',
+    starts_at: '2026-10-28T16:00:00',
+    ends_at: '2026-10-28T17:00:00',
+    status: 'scheduled',
+  },
+  {
+    id: '4',
+    host_id: 'prof-1',
+    course: 'CS100',
+    location: 'Olmsted 1234',
+    starts_at: '2026-10-29T13:00:00',
+    ends_at: '2026-10-29T14:00:00',
+    status: 'canceled',
+  },
+  {
+    id: '5',
+    host_id: 'tutor-2',
+    course: 'CS10C',
+    topic: 'Linked lists',
+    location: 'Zoom',
+    starts_at: '2026-10-30T11:00:00',
+    ends_at: '2026-10-30T12:00:00',
+    status: 'closed',
+  },
+];
