@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
@@ -18,7 +19,7 @@ export default function LoginPage() {
 
     setMessage('');
 
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setMessage('Please fill in all fields.');
       return;
     }
@@ -26,7 +27,8 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      // Log in using Supabase email and password authentication.
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password: password,
       });
@@ -40,8 +42,30 @@ export default function LoginPage() {
         return;
       }
 
-      navigate('/dashboard');
-    } catch {
+      // Get the user's role from their profiles database row.
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .single();
+
+      if (profileError || !profile) {
+        setMessage('Could not find your profile. Please try again.');
+        await supabase.auth.signOut();
+        return;
+      }
+
+      // Send the user to the correct page based on their role.
+      if (profile.role === 'tutor') {
+        navigate('/tutor');
+      } else if (profile.role === 'student') {
+        navigate('/dashboard');
+      } else {
+        setMessage('Your account has an invalid role.');
+        await supabase.auth.signOut();
+      }
+    } catch (error) {
+      console.error('Login error:', error);
       setMessage('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
@@ -55,7 +79,10 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink">
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-medium text-ink"
+            >
               University email
             </label>
 
@@ -71,7 +98,10 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-medium text-ink">
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-medium text-ink"
+            >
               Password
             </label>
 
@@ -112,7 +142,10 @@ export default function LoginPage() {
 
         <p className="mt-8 text-center text-sm text-ink-muted">
           Don't have an account?{' '}
-          <Link to="/signup" className="font-semibold text-olive hover:text-olive-dark">
+          <Link
+            to="/signup"
+            className="font-semibold text-olive hover:text-olive-dark"
+          >
             Sign up
           </Link>
         </p>
