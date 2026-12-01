@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import QueueCard from './QueueCard';
-// Reads the queue and saves tutor status changes to Supabase.
 import { fetchTutorQueue, updateTutorQueueStatus } from './queueService';
 import type { TutorQueueEntry, QueueStatus } from './types';
 
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
+import { supabase } from '../../lib/supabase';
 
-// Temporary demo information until session details are fetched from Supabase.
+// Temporary demo information until session details come from Supabase.
 const hostingContext = {
   course: 'CS180',
   location: 'WCH 110',
@@ -17,20 +17,21 @@ const hostingContext = {
 };
 
 export default function TutorQueuePage() {
-  // Identify the office hours session from the page URL.
+  // Identify which office hours session the tutor is viewing.
   const [searchParams] = useSearchParams();
   const officeHoursId = searchParams.get('officeHoursId');
 
-  // Store the queue, loading state, and potential database errors.
+  // Store the queue and database request states.
   const [entries, setEntries] = useState<TutorQueueEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Keeps status-update errors separate from initial loading errors.
   const [updateError, setUpdateError] = useState<string | null>(null);
-  // Tracks which student's status is currently being saved.
   const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
 
-  // Load real queue entries whenever the selected session changes.
+  // Prevent multiple tutor actions before React has re-rendered.
+  const updateInProgress = useRef(false);
+
+  // Task 4.3: Load queue entries when the session changes.
   useEffect(() => {
     if (!officeHoursId) {
       return;
@@ -41,6 +42,7 @@ export default function TutorQueuePage() {
     async function loadQueue() {
       setLoading(true);
       setError(null);
+      setUpdateError(null);
       setEntries([]);
 
       try {
@@ -66,24 +68,96 @@ export default function TutorQueuePage() {
 
     void loadQueue();
 
-    // Prevent state updates if the component unmounts.
+    // Ignore responses from a session that is no longer displayed.
     return () => {
       cancelled = true;
     };
   }, [officeHoursId]);
 
-  // Saves a tutor action to Supabase before refreshing the queue.
+  // Task 4.5: Listen for database changes to the selected queue.
+  useEffect(() => {
+    if (!officeHoursId) {
+      return;
+    }
+
+    let active = true;
+    let refreshVersion = 0;
+
+    // Fetch current records whenever a realtime event arrives.
+    async function refreshQueue() {
+      const version = ++refreshVersion;
+
+      try {
+        const queue = await fetchTutorQueue(officeHoursId!);
+
+        // Ignore outdated responses from overlapping refresh requests.
+        if (active && version === refreshVersion) {
+          setEntries(queue);
+          setUpdateError(null);
+        }
+      } catch (err) {
+        if (active && version === refreshVersion) {
+          setUpdateError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to refresh the tutor queue.',
+          );
+        }
+      }
+    }
+
+    // Subscribe to inserts, updates, and deletes for this session.
+    const channel = supabase
+      .channel(`tutor-queue-${officeHoursId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'queue_entries',
+          filter: `office_hours_id=eq.${officeHoursId}`,
+        },
+        () => {
+          void refreshQueue();
+        },
+      )
+      .subscribe((status) => {
+        // Fetch again after connecting to catch missed events.
+        if (status === 'SUBSCRIBED') {
+          void refreshQueue();
+        }
+      });
+
+    // Refresh when returning to an inactive browser tab.
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        void refreshQueue();
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Remove listeners and ignore results when switching sessions.
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      void supabase.removeChannel(channel);
+    };
+  }, [officeHoursId]);
+
+  // Task 4.4: Save tutor actions before changing the displayed queue.
   async function updateStatus(id: string, newStatus: QueueStatus) {
     const entry = entries.find((student) => student.id === id);
 
-    // Ignore missing entries or requests while another update is running.
-    if (!entry || !officeHoursId || pendingEntryId !== null) return;
+    // Ignore invalid requests or simultaneous tutor actions.
+    if (!entry || !officeHoursId || updateInProgress.current) return;
 
-    setUpdateError(null);
+    updateInProgress.current = true;
     setPendingEntryId(id);
+    setUpdateError(null);
 
     try {
-      // Only update when the student's previous status still matches.
+      // Only update the record if its current status still matches.
       const updated = await updateTutorQueueStatus(id, entry.status, newStatus);
 
       if (!updated) {
@@ -92,7 +166,7 @@ export default function TutorQueuePage() {
         );
       }
 
-      // Reload the queue after Supabase confirms the change.
+      // Read the confirmed queue state after Supabase saves the change.
       const refreshedQueue = await fetchTutorQueue(officeHoursId);
       setEntries(refreshedQueue);
     } catch (err) {
@@ -102,15 +176,15 @@ export default function TutorQueuePage() {
           : 'Unable to update the student status.',
       );
     } finally {
-      // Re-enable the buttons after the request finishes.
+      updateInProgress.current = false;
       setPendingEntryId(null);
     }
   }
 
-  // Separate students being helped from those still waiting.
+  // Separate students currently being helped from waiting students.
   const helpingStudents = entries.filter((entry) => entry.status === 'helping');
 
-  // Keep the waiting queue in first-come, first-served order.
+  // Keep waiting students in arrival order, breaking ties using their IDs.
   const waitingStudents = entries
     .filter((entry) => entry.status === 'waiting')
     .sort(
@@ -137,7 +211,7 @@ export default function TutorQueuePage() {
         subtitle={`${waitingStudents.length} waiting · ${helpingStudents.length} being helped`}
       />
 
-      {/* Temporary hosting information from the team's updated UI. */}
+      {/* Temporary session information from the team's UI. */}
       <div className="rounded-card border border-line bg-sunken p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -166,7 +240,7 @@ export default function TutorQueuePage() {
         </p>
       )}
 
-      {/* Only display queue records after a successful database request. */}
+      {/* Display the queue only after the initial load succeeds. */}
       {!loading && !error && (
         <>
           <section>
@@ -217,7 +291,7 @@ export default function TutorQueuePage() {
           </section>
 
           <p className="text-sm text-ink-muted">
-            Tutor status changes are saved to Supabase.
+            Queue updates automatically when students join or change status.
           </p>
         </>
       )}
