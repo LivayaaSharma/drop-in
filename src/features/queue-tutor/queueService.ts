@@ -38,6 +38,7 @@ export async function fetchTutorQueue(
       question,
       status,
       joined_at,
+      group_id,
       student:profiles!queue_entries_student_id_fkey (
         full_name
       )
@@ -67,6 +68,8 @@ export async function fetchTutorQueue(
       question: entry.question,
       joinedAt: entry.joined_at,
       status: entry.status,
+      // Preserve the student's group assignment from Supabase.
+      groupId: entry.group_id,
     };
   });
 }
@@ -118,4 +121,35 @@ export async function updateTutorQueueStatus(
 
   // False means the update matched no row.
   return data !== null;
+}
+
+// Groups selected waiting students in Supabase.
+export async function groupTutorStudents(
+  officeHoursId: string,
+  entryIds: string[],
+): Promise<string> {
+  // A group must contain at least two different queue entries.
+  if (
+    new Set(entryIds).size < 2 ||
+    new Set(entryIds).size !== entryIds.length
+  ) {
+    throw new Error('Select at least two different students.');
+  }
+
+  // The database verifies tutor access and assigns one shared group ID.
+  const { data, error } = await supabase.rpc('group_tutor_students', {
+    p_office_hours_id: officeHoursId,
+    p_entry_ids: entryIds,
+  });
+
+  if (error) {
+    throw new Error(`Failed to group students: ${error.message}`);
+  }
+
+  // Return the group ID assigned by Supabase.
+  if (typeof data !== 'string') {
+    throw new Error('Supabase did not return a group ID.');
+  }
+
+  return data;
 }

@@ -8,6 +8,8 @@ export const mockQueue: TutorQueueEntry[] = [
     question: 'Why am I getting a segmentation fault?',
     joinedAt: '2026-10-29T10:00:00',
     status: 'waiting',
+    // Student has not been assigned to a group.
+    groupId: null,
   },
   {
     id: '2',
@@ -16,6 +18,8 @@ export const mockQueue: TutorQueueEntry[] = [
     question: 'How do I delete a node?',
     joinedAt: '2026-10-29T10:05:00',
     status: 'waiting',
+    // Student has not been assigned to a group.
+    groupId: null,
   },
   {
     id: '3',
@@ -24,5 +28,7 @@ export const mockQueue: TutorQueueEntry[] = [
     question: 'How do I identify my base case?',
     joinedAt: '2026-10-29T10:10:00',
     status: 'waiting',
+    // Student has not been assigned to a group.// Student has not been assigned to a group.
+    groupId: null,
   },
 ];

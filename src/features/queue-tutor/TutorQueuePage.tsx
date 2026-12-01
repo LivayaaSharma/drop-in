@@ -2,11 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import QueueCard from './QueueCard';
-import { fetchTutorQueue, updateTutorQueueStatus } from './queueService';
+import {
+  fetchTutorQueue,
+  updateTutorQueueStatus,
+  groupTutorStudents,
+} from './queueService';
 import type { TutorQueueEntry, QueueStatus } from './types';
 
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
 import { supabase } from '../../lib/supabase';
 
 // Temporary demo information until session details come from Supabase.
@@ -28,14 +33,16 @@ export default function TutorQueuePage() {
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
 
-  // Prevent multiple tutor actions before React has re-rendered.
+  // Track selected students and grouping requests.
+  const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([]);
+  const [grouping, setGrouping] = useState(false);
+
+  // Prevent overlapping tutor actions before React re-renders.
   const updateInProgress = useRef(false);
 
   // Task 4.3: Load queue entries when the session changes.
   useEffect(() => {
-    if (!officeHoursId) {
-      return;
-    }
+    if (!officeHoursId) return;
 
     let cancelled = false;
 
@@ -44,6 +51,7 @@ export default function TutorQueuePage() {
       setError(null);
       setUpdateError(null);
       setEntries([]);
+      setSelectedEntryIds([]);
 
       try {
         const queue = await fetchTutorQueue(officeHoursId!);
@@ -68,29 +76,27 @@ export default function TutorQueuePage() {
 
     void loadQueue();
 
-    // Ignore responses from a session that is no longer displayed.
+    // Ignore responses after leaving or changing sessions.
     return () => {
       cancelled = true;
     };
   }, [officeHoursId]);
 
-  // Task 4.5: Listen for database changes to the selected queue.
+  // Task 4.5: Listen for changes to the selected queue.
   useEffect(() => {
-    if (!officeHoursId) {
-      return;
-    }
+    if (!officeHoursId) return;
 
     let active = true;
     let refreshVersion = 0;
 
-    // Fetch current records whenever a realtime event arrives.
+    // Fetch updated queue records after a Realtime event.
     async function refreshQueue() {
       const version = ++refreshVersion;
 
       try {
         const queue = await fetchTutorQueue(officeHoursId!);
 
-        // Ignore outdated responses from overlapping refresh requests.
+        // Ignore outdated responses from overlapping refreshes.
         if (active && version === refreshVersion) {
           setEntries(queue);
           setUpdateError(null);
@@ -106,7 +112,7 @@ export default function TutorQueuePage() {
       }
     }
 
-    // Subscribe to inserts, updates, and deletes for this session.
+    // Subscribe to changes in this office hours session.
     const channel = supabase
       .channel(`tutor-queue-${officeHoursId}`)
       .on(
@@ -137,7 +143,7 @@ export default function TutorQueuePage() {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // Remove listeners and ignore results when switching sessions.
+    // Remove listeners when leaving or changing sessions.
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -145,11 +151,60 @@ export default function TutorQueuePage() {
     };
   }, [officeHoursId]);
 
-  // Task 4.4: Save tutor actions before changing the displayed queue.
+  // Task 4.6: Select or deselect a student for grouping.
+  function updateSelection(id: string, selected: boolean) {
+    setSelectedEntryIds((previous) =>
+      selected
+        ? [...new Set([...previous, id])]
+        : previous.filter((entryId) => entryId !== id),
+    );
+  }
+
+  // Task 4.6: Assign a shared group ID to selected waiting students.
+  async function groupSelectedStudents() {
+    if (!officeHoursId || grouping || updateInProgress.current) return;
+
+    // Only include students who are still waiting and ungrouped.
+    const eligibleIds = selectedEntryIds.filter((id) =>
+      entries.some(
+        (entry) =>
+          entry.id === id &&
+          entry.status === 'waiting' &&
+          entry.groupId === null,
+      ),
+    );
+
+    if (eligibleIds.length < 2) {
+      setUpdateError('Select at least two ungrouped waiting students.');
+      return;
+    }
+
+    updateInProgress.current = true;
+    setGrouping(true);
+    setUpdateError(null);
+
+    try {
+      // Supabase checks permissions and groups all entries atomically.
+      await groupTutorStudents(officeHoursId, eligibleIds);
+
+      // Refresh after the database confirms the group.
+      const refreshedQueue = await fetchTutorQueue(officeHoursId);
+      setEntries(refreshedQueue);
+      setSelectedEntryIds([]);
+    } catch (err) {
+      setUpdateError(
+        err instanceof Error ? err.message : 'Unable to group students.',
+      );
+    } finally {
+      updateInProgress.current = false;
+      setGrouping(false);
+    }
+  }
+
+  // Task 4.4: Save tutor actions before updating the displayed queue.
   async function updateStatus(id: string, newStatus: QueueStatus) {
     const entry = entries.find((student) => student.id === id);
 
-    // Ignore invalid requests or simultaneous tutor actions.
     if (!entry || !officeHoursId || updateInProgress.current) return;
 
     updateInProgress.current = true;
@@ -157,7 +212,7 @@ export default function TutorQueuePage() {
     setUpdateError(null);
 
     try {
-      // Only update the record if its current status still matches.
+      // Only update if the previous status still matches.
       const updated = await updateTutorQueueStatus(id, entry.status, newStatus);
 
       if (!updated) {
@@ -166,7 +221,7 @@ export default function TutorQueuePage() {
         );
       }
 
-      // Read the confirmed queue state after Supabase saves the change.
+      // Reload the confirmed database state.
       const refreshedQueue = await fetchTutorQueue(officeHoursId);
       setEntries(refreshedQueue);
     } catch (err) {
@@ -181,10 +236,10 @@ export default function TutorQueuePage() {
     }
   }
 
-  // Separate students currently being helped from waiting students.
+  // Separate currently helping students from waiting students.
   const helpingStudents = entries.filter((entry) => entry.status === 'helping');
 
-  // Keep waiting students in arrival order, breaking ties using their IDs.
+  // Keep waiting students in arrival order, using IDs to break ties.
   const waitingStudents = entries
     .filter((entry) => entry.status === 'waiting')
     .sort(
@@ -192,6 +247,22 @@ export default function TutorQueuePage() {
         new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime() ||
         a.id.localeCompare(b.id),
     );
+
+  // Give each unique group a readable number for the interface.
+  const groupNumbers = new Map<string, number>();
+
+  waitingStudents.forEach((student) => {
+    if (student.groupId && !groupNumbers.has(student.groupId)) {
+      groupNumbers.set(student.groupId, groupNumbers.size + 1);
+    }
+  });
+
+  // Count only students still eligible for selection.
+  const eligibleSelectedIds = selectedEntryIds.filter((id) =>
+    waitingStudents.some(
+      (student) => student.id === id && student.groupId === null,
+    ),
+  );
 
   if (!officeHoursId) {
     return (
@@ -211,7 +282,7 @@ export default function TutorQueuePage() {
         subtitle={`${waitingStudents.length} waiting · ${helpingStudents.length} being helped`}
       />
 
-      {/* Temporary session information from the team's UI. */}
+      {/* Temporary session details from the team's UI. */}
       <div className="rounded-card border border-line bg-sunken p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -240,7 +311,7 @@ export default function TutorQueuePage() {
         </p>
       )}
 
-      {/* Display the queue only after the initial load succeeds. */}
+      {/* Show entries only after the initial database request succeeds. */}
       {!loading && !error && (
         <>
           <section>
@@ -255,7 +326,12 @@ export default function TutorQueuePage() {
                     key={student.id}
                     student={student}
                     onStatusChange={updateStatus}
-                    disabled={pendingEntryId !== null}
+                    disabled={pendingEntryId !== null || grouping}
+                    groupNumber={
+                      student.groupId
+                        ? groupNumbers.get(student.groupId)
+                        : undefined
+                    }
                   />
                 ))}
               </div>
@@ -271,6 +347,26 @@ export default function TutorQueuePage() {
               Waiting ({waitingStudents.length})
             </h2>
 
+            {/* Select multiple waiting students for a shared group. */}
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <Button
+                variant="accent"
+                size="sm"
+                disabled={
+                  grouping ||
+                  pendingEntryId !== null ||
+                  eligibleSelectedIds.length < 2
+                }
+                onClick={() => void groupSelectedStudents()}
+              >
+                {grouping ? 'Grouping...' : 'Group Selected'}
+              </Button>
+
+              <span className="text-sm text-ink-muted">
+                {eligibleSelectedIds.length} selected
+              </span>
+            </div>
+
             {waitingStudents.length > 0 ? (
               <div className="stagger space-y-4">
                 {waitingStudents.map((student, index) => (
@@ -279,7 +375,14 @@ export default function TutorQueuePage() {
                     student={student}
                     position={index + 1}
                     onStatusChange={updateStatus}
-                    disabled={pendingEntryId !== null}
+                    disabled={pendingEntryId !== null || grouping}
+                    selected={eligibleSelectedIds.includes(student.id)}
+                    onSelectionChange={updateSelection}
+                    groupNumber={
+                      student.groupId
+                        ? groupNumbers.get(student.groupId)
+                        : undefined
+                    }
                   />
                 ))}
               </div>

@@ -29,7 +29,7 @@ create table public.queue_entries (
   question text not null, -- optional? (prob) question
   status text not null default 'waiting' check (status in ('waiting', 'helping', 'done', 'not_present', 'left')), -- current queue state
   joined_at timestamptz default now() not null, -- timestamp when student joined
-  helped_at timestamptz, -- timestamp when tutor/session started
-  finished_at timestamptz -- timestamp when tutor/session ended
-  group_id uuid
+  helped_at timestamptz, -- timestamp when tutoring starts
+  finished_at timestamptz, -- timestamp when tutoring finishes
+  group_id uuid -- shared identifier for grouped students
 );
