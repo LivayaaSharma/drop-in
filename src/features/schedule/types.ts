@@ -4,7 +4,7 @@ export type OfficeHour = {
   id: string;
   host_id: string;
   course: string;
-  topic?: string;
+  topic?: string | null
   location: string;
   starts_at: string;
   ends_at: string;

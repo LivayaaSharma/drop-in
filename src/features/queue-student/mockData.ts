@@ -3,6 +3,18 @@ import type { QueueEntry } from './types';
 
 export const CURRENT_STUDENT_ID = 'stu-1111-1111-1111';
 
+// Display names for session hosts (tutors/professors). Stand-in until sessions
+// join to the profiles table for the real name. Keyed by host_id.
+const mockHosts: Record<string, string> = {
+  'tutor-2001': 'Priya Nathan',
+  'tutor-2002': 'Marcus Lee',
+  'tutor-2003': 'Dana Okafor',
+};
+
+export function getHostName(hostId: string): string {
+  return mockHosts[hostId] ?? 'Staff';
+}
+
 export const mockSessions: OfficeHour[] = [
   {
     id: 'oh-1001',

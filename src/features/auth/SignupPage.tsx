@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Button from '../../components/ui/Button';
+import AuthBrand from './AuthBrand';
 
 export default function SignupPage() {
   const [fullName, setFullName] = useState('');
@@ -27,23 +29,13 @@ export default function SignupPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-page px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-black/10 bg-card p-8 shadow-sm">
-
-        <div className="mb-8 text-center">
-          <h1 className="font-display text-4xl">
-            Drop-in
-          </h1>
-
-          <p className="mt-3 text-sm">
-            Create an account to join your campus office hours.
-          </p>
-        </div>
+      <div className="w-full max-w-md rounded-card border border-line bg-card p-8 shadow-sm">
+        <AuthBrand subtitle="Create an account with your university email." />
 
         <form onSubmit={handleSubmit} className="space-y-4">
-
           <div>
-            <label htmlFor="fullName" className="mb-2 block text-sm font-medium ">
-              Full Name
+            <label htmlFor="fullName" className="mb-2 block text-sm font-medium text-ink">
+              Full name
             </label>
 
             <input
@@ -52,14 +44,14 @@ export default function SignupPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Your full name"
-              className="w-full rounded-control border border-black bg-field px-4 py-3 border-olive"
+              className="w-full rounded-control border border-line-strong bg-field px-4 py-3 text-ink outline-none transition-colors focus:border-olive"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-medium">
-              University Email
+            <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink">
+              University email
             </label>
 
             <input
@@ -68,13 +60,13 @@ export default function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@university.edu"
-              className="w-full rounded-control border border-black bg-field px-4 py-3 border-olive"
+              className="w-full rounded-control border border-line-strong bg-field px-4 py-3 text-ink outline-none transition-colors focus:border-olive"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-medium">
+            <label htmlFor="password" className="mb-2 block text-sm font-medium text-ink">
               Password
             </label>
 
@@ -84,15 +76,15 @@ export default function SignupPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full rounded-control border border-black bg-field px-4 py-3 border-olive"
+              className="w-full rounded-control border border-line-strong bg-field px-4 py-3 text-ink outline-none transition-colors focus:border-olive"
               minLength={6}
               required
             />
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">
-              Confirm Password
+            <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium text-ink">
+              Confirm password
             </label>
 
             <input
@@ -101,12 +93,12 @@ export default function SignupPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter your password"
-              className="w-full rounded-control border border-black bg-field px-4 py-3 border-olive"
+              className="w-full rounded-control border border-line-strong bg-field px-4 py-3 text-ink outline-none transition-colors focus:border-olive"
               required
             />
           </div>
 
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-sm text-ink-muted">
             <input
               type="checkbox"
               checked={showPassword}
@@ -117,27 +109,25 @@ export default function SignupPage() {
           </label>
 
           {message && (
-            <p role="status" className="rounded-control bg-field p-3 text-sm">
+            <p
+              role="status"
+              className="rounded-control bg-pending-bg p-3 text-sm text-pending-fg"
+            >
               {message}
             </p>
           )}
 
-          <button
-            type="submit"
-            className="w-full rounded-control bg-olive px-5 py-3 font-medium text-cream hover:opacity-90"
-          >
-            Create Account
-          </button>
-
+          <Button type="submit" full>
+            Create account
+          </Button>
         </form>
 
-        <p className="mt-8 text-center text-sm">
+        <p className="mt-8 text-center text-sm text-ink-muted">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-olive underline">
+          <Link to="/login" className="font-semibold text-olive hover:text-olive-dark">
             Log in
           </Link>
         </p>
-
       </div>
     </main>
   );
