@@ -70,3 +70,52 @@ export async function fetchTutorQueue(
     };
   });
 }
+
+/**
+ * Saves a tutor's status change to Supabase.
+ * Checks the previous status to prevent conflicting tutor actions.
+ */
+export async function updateTutorQueueStatus(
+  entryId: string,
+  expectedStatus: QueueStatus,
+  newStatus: QueueStatus,
+): Promise<boolean> {
+  // Only allow tutor status transitions defined in our logic spec.
+  const allowed =
+    (expectedStatus === 'waiting' &&
+      (newStatus === 'helping' || newStatus === 'not_present')) ||
+    (expectedStatus === 'helping' &&
+      (newStatus === 'done' || newStatus === 'not_present'));
+
+  if (!allowed) {
+    throw new Error(
+      `Invalid tutor status change: ${expectedStatus} → ${newStatus}`,
+    );
+  }
+
+  // Record when tutoring starts or finishes.
+  const timestamp = new Date().toISOString();
+
+  const updates = {
+    status: newStatus,
+    ...(newStatus === 'helping' && { helped_at: timestamp }),
+    ...(newStatus === 'done' && { finished_at: timestamp }),
+  };
+
+  // Only update the entry if its previous status still matches.
+  const { data, error } = await supabase
+    .from('queue_entries')
+    .update(updates)
+    .eq('id', entryId)
+    .eq('status', expectedStatus)
+    .select('id')
+    .maybeSingle();
+
+  // Report database errors to the Tutor Queue page.
+  if (error) {
+    throw new Error(`Failed to update tutor queue: ${error.message}`);
+  }
+
+  // False means the update matched no row.
+  return data !== null;
+}

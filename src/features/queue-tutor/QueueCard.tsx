@@ -1,4 +1,3 @@
-// Types used to display students and update their queue statuses.
 import type { TutorQueueEntry, QueueStatus } from './types';
 
 // Shared UI components keep the tutor queue consistent with Drop-in's design.
@@ -8,11 +7,12 @@ import Button from '../../components/ui/Button';
 interface QueueCardProps {
   student: TutorQueueEntry;
   position?: number;
+  // Prevents actions while Supabase is processing a status update.
+  disabled?: boolean;
   onStatusChange: (id: string, status: QueueStatus) => void;
 }
 
-// Map a status to its badge tone (colors come from the theme's status pairs).
-// Assigns each queue status a badge color using the shared UI theme.
+// Maps each queue status to a color from the shared UI theme.
 const statusTone: Record<
   QueueStatus,
   'pending' | 'active' | 'open' | 'problem'
@@ -28,7 +28,9 @@ export default function QueueCard({
   student,
   position,
   onStatusChange,
+  disabled = false,
 }: QueueCardProps) {
+  // Convert database statuses into readable labels.
   const formattedStatus = student.status
     .replaceAll('_', ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -48,10 +50,12 @@ export default function QueueCard({
               {position}
             </span>
           )}
+
           <h3 className="font-display text-lg text-ink">
             {student.studentName}
           </h3>
         </div>
+
         <Badge tone={statusTone[student.status]}>{formattedStatus}</Badge>
       </div>
 
@@ -59,13 +63,14 @@ export default function QueueCard({
         <Badge tone="topic">{student.topic}</Badge>
       </div>
 
-      <p className="mt-2 break-words text-ink">{student.question}</p>
+      <p className="mt-2 wrap-break-word text-ink">{student.question}</p>
 
+      {/* Only allow valid tutor actions when no update is pending. */}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
           variant={isHelping ? 'quiet' : 'accent'}
           size="sm"
-          disabled={isHelping}
+          disabled={disabled || student.status !== 'waiting'}
           onClick={() => onStatusChange(student.id, 'helping')}
         >
           Helping
@@ -74,6 +79,7 @@ export default function QueueCard({
         <Button
           variant={isHelping ? 'accent' : 'quiet'}
           size="sm"
+          disabled={disabled || student.status !== 'helping'}
           onClick={() => onStatusChange(student.id, 'done')}
         >
           Done
@@ -82,6 +88,10 @@ export default function QueueCard({
         <Button
           variant="quiet"
           size="sm"
+          disabled={
+            disabled ||
+            (student.status !== 'waiting' && student.status !== 'helping')
+          }
           onClick={() => onStatusChange(student.id, 'not_present')}
         >
           Not present

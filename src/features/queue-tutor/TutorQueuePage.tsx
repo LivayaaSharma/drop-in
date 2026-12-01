@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import QueueCard from './QueueCard';
-import { fetchTutorQueue } from './queueService';
+// Reads the queue and saves tutor status changes to Supabase.
+import { fetchTutorQueue, updateTutorQueueStatus } from './queueService';
 import type { TutorQueueEntry, QueueStatus } from './types';
 
 import PageHeader from '../../components/ui/PageHeader';
@@ -24,6 +25,10 @@ export default function TutorQueuePage() {
   const [entries, setEntries] = useState<TutorQueueEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Keeps status-update errors separate from initial loading errors.
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  // Tracks which student's status is currently being saved.
+  const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
 
   // Load real queue entries whenever the selected session changes.
   useEffect(() => {
@@ -67,13 +72,39 @@ export default function TutorQueuePage() {
     };
   }, [officeHoursId]);
 
-  // Temporary local status updates until Task 4.4 connects them to Supabase.
-  function updateStatus(id: string, status: QueueStatus) {
-    setEntries((previousEntries) =>
-      previousEntries.map((entry) =>
-        entry.id === id ? { ...entry, status } : entry,
-      ),
-    );
+  // Saves a tutor action to Supabase before refreshing the queue.
+  async function updateStatus(id: string, newStatus: QueueStatus) {
+    const entry = entries.find((student) => student.id === id);
+
+    // Ignore missing entries or requests while another update is running.
+    if (!entry || !officeHoursId || pendingEntryId !== null) return;
+
+    setUpdateError(null);
+    setPendingEntryId(id);
+
+    try {
+      // Only update when the student's previous status still matches.
+      const updated = await updateTutorQueueStatus(id, entry.status, newStatus);
+
+      if (!updated) {
+        throw new Error(
+          'The status was not updated. The entry may have changed or access may be denied.',
+        );
+      }
+
+      // Reload the queue after Supabase confirms the change.
+      const refreshedQueue = await fetchTutorQueue(officeHoursId);
+      setEntries(refreshedQueue);
+    } catch (err) {
+      setUpdateError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update the student status.',
+      );
+    } finally {
+      // Re-enable the buttons after the request finishes.
+      setPendingEntryId(null);
+    }
   }
 
   // Separate students being helped from those still waiting.
@@ -129,6 +160,12 @@ export default function TutorQueuePage() {
         </p>
       )}
 
+      {updateError && (
+        <p role="alert" className="text-red-600">
+          {updateError}
+        </p>
+      )}
+
       {/* Only display queue records after a successful database request. */}
       {!loading && !error && (
         <>
@@ -144,6 +181,7 @@ export default function TutorQueuePage() {
                     key={student.id}
                     student={student}
                     onStatusChange={updateStatus}
+                    disabled={pendingEntryId !== null}
                   />
                 ))}
               </div>
@@ -167,6 +205,7 @@ export default function TutorQueuePage() {
                     student={student}
                     position={index + 1}
                     onStatusChange={updateStatus}
+                    disabled={pendingEntryId !== null}
                   />
                 ))}
               </div>
@@ -178,8 +217,7 @@ export default function TutorQueuePage() {
           </section>
 
           <p className="text-sm text-ink-muted">
-            Status changes are temporary until database updates are implemented
-            in Task 4.4.
+            Tutor status changes are saved to Supabase.
           </p>
         </>
       )}
