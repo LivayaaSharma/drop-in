@@ -1,19 +1,32 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../../lib/supabase';
 import Button from '../../components/ui/Button';
 import AuthBrand from './AuthBrand';
 
 export default function SignupPage() {
+  const navigate = useNavigate();
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    setMessage('');
+
+    // Validate that all fields are filled in
+    if (!fullName.trim() || !email.trim() || !password || !confirmPassword) {
+      setMessage('Please fill in all fields.');
+      return;
+    }
+
+    // Validate passwords
     if (password !== confirmPassword) {
       setMessage('Passwords do not match.');
       return;
@@ -24,7 +37,54 @@ export default function SignupPage() {
       return;
     }
 
-    setMessage('Signup form submitted! (we need to reactivate the supabase).');
+    // Validate name
+    if (!fullName.trim()) {
+      setMessage('Please enter your full name.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Create a new Supabase authentication account
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+          },
+        },
+      });
+
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      // Email confirmation is still required
+      if (data.user && !data.session) {
+        setMessage(
+          'Account created, but email confirmation is still required. Please check your Supabase email settings.'
+        );
+      }
+      // Account created and user is automatically signed in
+      else if (data.user && data.session) {
+        setMessage('Account created successfully! Redirecting...');
+
+        // Give the AuthProvider a moment to process the new session
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 500);
+      } else {
+        setMessage('Something went wrong. Please try again.');
+      }
+    } catch (error) {
+      console.error('Signup error:', error);
+      setMessage('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -34,7 +94,10 @@ export default function SignupPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="fullName" className="mb-2 block text-sm font-medium text-ink">
+            <label
+              htmlFor="fullName"
+              className="mb-2 block text-sm font-medium text-ink"
+            >
               Full name
             </label>
 
@@ -50,7 +113,10 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink">
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-medium text-ink"
+            >
               University email
             </label>
 
@@ -66,7 +132,10 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-medium text-ink">
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-medium text-ink"
+            >
               Password
             </label>
 
@@ -83,7 +152,10 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium text-ink">
+            <label
+              htmlFor="confirmPassword"
+              className="mb-2 block text-sm font-medium text-ink"
+            >
               Confirm password
             </label>
 
@@ -117,14 +189,17 @@ export default function SignupPage() {
             </p>
           )}
 
-          <Button type="submit" full>
-            Create account
+          <Button type="submit" full disabled={loading}>
+            {loading ? 'Creating account...' : 'Create account'}
           </Button>
         </form>
 
         <p className="mt-8 text-center text-sm text-ink-muted">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-olive hover:text-olive-dark">
+          <Link
+            to="/login"
+            className="font-semibold text-olive hover:text-olive-dark"
+          >
             Log in
           </Link>
         </p>
