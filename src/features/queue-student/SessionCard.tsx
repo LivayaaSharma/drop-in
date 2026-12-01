@@ -19,7 +19,8 @@ function initials(name: string): string {
   slot (a button or link) that the parent decides.
 */
 
-export function formatTimeRange(startIso: string, endIso: string): string {
+// Formats the session's start and end times for display.
+function formatTimeRange(startIso: string, endIso: string): string {
   const opts: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
   return `${new Date(startIso).toLocaleTimeString([], opts)} – ${new Date(
     endIso,

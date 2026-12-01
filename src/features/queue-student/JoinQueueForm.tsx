@@ -4,7 +4,8 @@ import type { OfficeHour } from '../schedule/types';
 import { mockSessions, mockQueueEntries, getHostName } from './mockData';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
-import { formatTimeRange } from './SessionCard';
+// Reuses the shared utility for displaying office-hours times.
+import { formatTimeRange } from './timeUtils';
 
 // Standard discussion-topic buckets, same idea as Ed's categories. Class-specific
 // topics (e.g. the session's own topic shown first) are planned for later — see

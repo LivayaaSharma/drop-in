@@ -1,19 +1,27 @@
-import type { QueueEntry, QueueStatus } from './types';
+// Types used to display students and update their queue statuses.
+import type { TutorQueueEntry, QueueStatus } from './types';
+
+// Shared UI components keep the tutor queue consistent with Drop-in's design.
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 
 interface QueueCardProps {
-  student: QueueEntry;
+  student: TutorQueueEntry;
   position?: number;
   onStatusChange: (id: string, status: QueueStatus) => void;
 }
 
 // Map a status to its badge tone (colors come from the theme's status pairs).
-const statusTone: Record<QueueStatus, 'pending' | 'active' | 'open' | 'problem'> = {
+// Assigns each queue status a badge color using the shared UI theme.
+const statusTone: Record<
+  QueueStatus,
+  'pending' | 'active' | 'open' | 'problem'
+> = {
   waiting: 'pending',
   helping: 'active',
   done: 'open',
   not_present: 'problem',
+  left: 'problem',
 };
 
 export default function QueueCard({
@@ -40,7 +48,9 @@ export default function QueueCard({
               {position}
             </span>
           )}
-          <h3 className="font-display text-lg text-ink">{student.studentName}</h3>
+          <h3 className="font-display text-lg text-ink">
+            {student.studentName}
+          </h3>
         </div>
         <Badge tone={statusTone[student.status]}>{formattedStatus}</Badge>
       </div>
