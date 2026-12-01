@@ -7,9 +7,13 @@ import Button from '../../components/ui/Button';
 interface QueueCardProps {
   student: TutorQueueEntry;
   position?: number;
-  // Prevents actions while Supabase is processing a status update.
   disabled?: boolean;
+  groupNumber?: number;
   onStatusChange: (id: string, status: QueueStatus) => void;
+
+  // Optional controls for selecting waiting students.
+  selected?: boolean;
+  onSelectionChange?: (id: string, selected: boolean) => void;
 }
 
 // Maps each queue status to a color from the shared UI theme.
@@ -29,6 +33,9 @@ export default function QueueCard({
   position,
   onStatusChange,
   disabled = false,
+  groupNumber,
+  selected = false,
+  onSelectionChange,
 }: QueueCardProps) {
   // Convert database statuses into readable labels.
   const formattedStatus = student.status
@@ -43,8 +50,25 @@ export default function QueueCard({
         isHelping ? 'border-line-strong bg-helping-row' : 'border-line bg-card'
       }`}
     >
+      {/* Only ungrouped waiting students can be selected. */}
+      {student.status === 'waiting' &&
+        student.groupId === null &&
+        onSelectionChange && (
+          <label className="mb-3 flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={selected}
+              disabled={disabled}
+              onChange={(event) =>
+                onSelectionChange(student.id, event.target.checked)
+              }
+            />
+            Select for grouping
+          </label>
+        )}
+
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {position !== undefined && (
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-ivory text-sm font-semibold text-navy">
               {position}
@@ -54,6 +78,13 @@ export default function QueueCard({
           <h3 className="font-display text-lg text-ink">
             {student.studentName}
           </h3>
+
+          {/* Show the same group number for students sharing a group ID. */}
+          {groupNumber !== undefined && (
+            <span className="rounded-pill bg-ivory px-3 py-1 text-xs font-semibold text-navy">
+              Group {groupNumber}
+            </span>
+          )}
         </div>
 
         <Badge tone={statusTone[student.status]}>{formattedStatus}</Badge>
@@ -63,7 +94,7 @@ export default function QueueCard({
         <Badge tone="topic">{student.topic}</Badge>
       </div>
 
-      <p className="mt-2 wrap-break-word text-ink">{student.question}</p>
+      <p className="mt-2 break-words text-ink">{student.question}</p>
 
       {/* Only allow valid tutor actions when no update is pending. */}
       <div className="mt-4 flex flex-wrap gap-2">

@@ -9,4 +9,7 @@ export interface TutorQueueEntry {
   question: string;
   joinedAt: string;
   status: QueueStatus;
+
+  // Students in the same group share this UUID.
+  groupId: string | null;
 }
