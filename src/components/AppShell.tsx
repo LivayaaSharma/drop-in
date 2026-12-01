@@ -1,18 +1,27 @@
-
 import { useState } from 'react';
-import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import Logo from './ui/Logo';
-import { useAuth } from '../context/useAuth';
 
 /*
-  AppShell — the app chrome (top nav + page frame) that wraps signed-in pages.
+  AppShell — the app chrome (top nav + page frame) that wraps the signed-in
+  pages. Login / signup render outside this on purpose (no nav when logged out).
 
-  Navigation links are filtered based on the user's role:
-  - Students: Home, Open sessions, Schedule
-  - Tutors: Home, Tutor queue, Schedule
+  This is presentation only. It does not know about real auth yet — the nav
+  links are the app's main destinations. When Anthony wires real roles, the
+  `links` list can be filtered by role; nothing else here needs to change.
+
+  Layout: a sticky translucent nav, a centered content column (max width so
+  text lines stay readable), and a quiet footer.
 */
 
 type NavItem = { to: string; label: string };
+
+const links: NavItem[] = [
+  { to: '/dashboard', label: 'Home' },
+  { to: '/sessions', label: 'Open sessions' },
+  { to: '/tutor', label: 'Tutor queue' },
+  { to: '/schedule', label: 'Schedule' },
+];
 
 function Wordmark() {
   return (
@@ -27,6 +36,7 @@ function navLinkClass(isActive: boolean): string {
   return [
     'relative rounded-control px-3 py-2 text-[15px] font-medium transition-colors',
     isActive ? 'text-ink' : 'text-ink-muted hover:text-ink',
+    // active underline
     "after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:rounded-pill after:bg-olive after:transition-transform after:duration-200",
     isActive ? 'after:scale-x-100' : 'after:scale-x-0',
   ].join(' ');
@@ -35,38 +45,6 @@ function navLinkClass(isActive: boolean): string {
 export default function AppShell() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
-
-  const { profile, signOut } = useAuth();
-
-  // Student navigation links
-  const studentLinks: NavItem[] = [
-    { to: '/dashboard', label: 'Home' },
-    { to: '/sessions', label: 'Open sessions' },
-    { to: '/schedule', label: 'Schedule' },
-  ];
-
-  // Tutor navigation links
-  const tutorLinks: NavItem[] = [
-    { to: '/dashboard', label: 'Home' },
-    { to: '/tutor', label: 'Tutor queue' },
-    { to: '/schedule', label: 'Schedule' },
-  ];
-
-  // Choose navigation links based on the user's role.
-  const links =
-    profile?.role === 'student'
-      ? studentLinks
-      : profile?.role === 'tutor'
-        ? tutorLinks
-        : [];
-
-  // Sign out of Supabase and return to the login page.
-  async function handleSignOut() {
-    await signOut();
-    setOpen(false);
-    navigate('/login');
-  }
 
   return (
     <div className="flex min-h-screen flex-col bg-page">
@@ -87,15 +65,13 @@ export default function AppShell() {
             ))}
           </nav>
 
-          {/* desktop sign out */}
           <div className="hidden md:block">
-            <button
-              type="button"
-              onClick={handleSignOut}
+            <Link
+              to="/login"
               className="rounded-control border border-line-strong px-4 py-2 text-[15px] font-medium text-ink transition-colors hover:bg-field"
             >
               Sign out
-            </button>
+            </Link>
           </div>
 
           {/* mobile toggle */}
@@ -106,13 +82,7 @@ export default function AppShell() {
             onClick={() => setOpen((v) => !v)}
             className="flex h-10 w-10 items-center justify-center rounded-control border border-line-strong text-ink md:hidden"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
               {open ? (
                 <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
               ) : (
@@ -128,7 +98,6 @@ export default function AppShell() {
             <div className="flex flex-col gap-1">
               {links.map((link) => {
                 const isActive = location.pathname === link.to;
-
                 return (
                   <NavLink
                     key={link.to}
@@ -144,14 +113,13 @@ export default function AppShell() {
                   </NavLink>
                 );
               })}
-
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="mt-1 rounded-control border border-line-strong px-3 py-2.5 text-left text-sm font-medium text-ink"
+              <Link
+                to="/login"
+                onClick={() => setOpen(false)}
+                className="mt-1 rounded-control border border-line-strong px-3 py-2.5 text-sm font-medium text-ink"
               >
                 Sign out
-              </button>
+              </Link>
             </div>
           </nav>
         )}
