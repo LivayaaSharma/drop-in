@@ -14,6 +14,7 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [role, setRole] = useState<'student' | 'tutor'>('student');
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,6 +54,7 @@ export default function SignupPage() {
         options: {
           data: {
             full_name: fullName.trim(),
+            role: role,
           },
         },
       });
@@ -62,7 +64,7 @@ export default function SignupPage() {
         return;
       }
 
-      // Email confirmation is still required
+      // if email confirmation is still required
       if (data.user && !data.session) {
         setMessage(
           'Account created, but email confirmation is still required. Please check your Supabase email settings.'
@@ -129,6 +131,25 @@ export default function SignupPage() {
               className="w-full rounded-control border border-line-strong bg-field px-4 py-3 text-ink outline-none transition-colors focus:border-olive"
               required
             />
+          </div>
+
+          <div>
+            <label
+              htmlFor="role"
+              className="mb-2 block text-sm font-medium text-ink"
+            >
+              I am signing up as
+            </label>
+
+            <select
+              id="role"
+              value={role}
+              onChange={(e) => setRole(e.target.value as 'student' | 'tutor')}
+              className="w-full rounded-control border border-line-strong bg-field px-4 py-3 text-ink outline-none focus:border-olive"
+            >
+              <option value="student">Student</option>
+              <option value="tutor">Tutor</option>
+            </select>
           </div>
 
           <div>

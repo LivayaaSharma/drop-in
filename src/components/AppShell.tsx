@@ -1,14 +1,24 @@
+
 import { useState } from 'react';
-import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
+import {
+  NavLink,
+  Outlet,
+  Link,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import Logo from './ui/Logo';
+import { useAuth } from '../context/useAuth';
 
 /*
   AppShell — the app chrome (top nav + page frame) that wraps the signed-in
   pages. Login / signup render outside this on purpose (no nav when logged out).
 
-  This is presentation only. It does not know about real auth yet — the nav
-  links are the app's main destinations. When Anthony wires real roles, the
-  `links` list can be filtered by role; nothing else here needs to change.
+  Navigation links are filtered based on the user's role:
+  - Students see Home, Open sessions, and Schedule.
+  - Tutors see Home, Tutor queue, and Schedule.
+
+  Sign out uses Supabase authentication through AuthContext.
 
   Layout: a sticky translucent nav, a centered content column (max width so
   text lines stay readable), and a quiet footer.
@@ -16,7 +26,13 @@ import Logo from './ui/Logo';
 
 type NavItem = { to: string; label: string };
 
-const links: NavItem[] = [
+const studentLinks: NavItem[] = [
+  { to: '/dashboard', label: 'Home' },
+  { to: '/sessions', label: 'Open sessions' },
+  { to: '/schedule', label: 'Schedule' },
+];
+
+const tutorLinks: NavItem[] = [
   { to: '/dashboard', label: 'Home' },
   { to: '/sessions', label: 'Open sessions' },
   { to: '/tutor', label: 'Tutor queue' },
@@ -45,6 +61,24 @@ function navLinkClass(isActive: boolean): string {
 export default function AppShell() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const { profile, signOut } = useAuth();
+
+  // Show navigation links based on the user's role.
+  const links =
+    profile?.role === 'student'
+      ? studentLinks
+      : profile?.role === 'tutor'
+        ? tutorLinks
+        : [];
+
+  // Sign out of Supabase and return to the login page.
+  async function handleSignOut() {
+    await signOut();
+    setOpen(false);
+    navigate('/login');
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-page">
@@ -66,12 +100,13 @@ export default function AppShell() {
           </nav>
 
           <div className="hidden md:block">
-            <Link
-              to="/login"
+            <button
+              type="button"
+              onClick={handleSignOut}
               className="rounded-control border border-line-strong px-4 py-2 text-[15px] font-medium text-ink transition-colors hover:bg-field"
             >
               Sign out
-            </Link>
+            </button>
           </div>
 
           {/* mobile toggle */}
@@ -113,13 +148,14 @@ export default function AppShell() {
                   </NavLink>
                 );
               })}
-              <Link
-                to="/login"
-                onClick={() => setOpen(false)}
-                className="mt-1 rounded-control border border-line-strong px-3 py-2.5 text-sm font-medium text-ink"
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="mt-1 rounded-control border border-line-strong px-3 py-2.5 text-left text-sm font-medium text-ink"
               >
                 Sign out
-              </Link>
+              </button>
             </div>
           </nav>
         )}
