@@ -34,6 +34,7 @@ const studentLinks: NavItem[] = [
 
 const tutorLinks: NavItem[] = [
   { to: '/dashboard', label: 'Home' },
+  { to: '/sessions', label: 'Open sessions' },
   { to: '/tutor', label: 'Tutor queue' },
   { to: '/schedule', label: 'Schedule' },
 ];
