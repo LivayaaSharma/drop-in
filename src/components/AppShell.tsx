@@ -16,7 +16,7 @@ import { useAuth } from '../context/useAuth';
 
   Navigation links are filtered based on the user's role:
   - Students see Home, Open sessions, and Schedule.
-  - Tutors see Home, Tutor queue, and Schedule.
+  - Staff see Home, Open sessions, Tutor queue, and Schedule.
 
   Sign out uses Supabase authentication through AuthContext.
 
@@ -66,12 +66,7 @@ export default function AppShell() {
   const { profile, signOut } = useAuth();
 
   // Show navigation links based on the user's role.
-  const links =
-    profile?.role === 'student'
-      ? studentLinks
-      : profile?.role === 'tutor'
-        ? tutorLinks
-        : [];
+  const links = profile?.role === 'student' ? studentLinks : tutorLinks;
 
   // Sign out of Supabase and return to the login page.
   async function handleSignOut() {

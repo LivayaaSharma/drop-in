@@ -1,8 +1,3 @@
-export type UserRole = 'student' | 'tutor' | 'professor';
+export type UserRole = 'student' | 'staff';
 
-export interface Profile {
-  id: string;
-  full_name: string;
-  email: string;
-  role: UserRole;
-}
+export type { Profile } from '../../context/AuthContext';
