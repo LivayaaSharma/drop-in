@@ -1,31 +1,35 @@
-import type { OfficeHour, OfficeHourStatus } from './types';
+import type { OfficeHour, OfficeHourStatus } from './types'
 
 const statusStyles: Record<OfficeHourStatus, string> = {
   scheduled: 'bg-pending-bg text-pending-fg',
   open: 'bg-open-bg text-open-fg',
   closed: 'bg-neutral-bg text-neutral-fg',
   canceled: 'bg-problem-bg text-problem-fg',
-};
+}
 
 const statusLabels: Record<OfficeHourStatus, string> = {
   scheduled: 'Scheduled',
   open: 'Open',
   closed: 'Closed',
   canceled: 'Canceled',
-};
+}
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
-  });
+  })
 }
 
 type Props = {
-  block: OfficeHour;
-};
+  block: OfficeHour
+  onStatusChange?: (id: string, status: OfficeHourStatus) => void
+}
 
-export default function ScheduleBlock({ block }: Props) {
+const buttonClass =
+  'rounded-control border border-line-strong px-3 py-1.5 text-sm font-medium text-ink hover:bg-field'
+
+export default function ScheduleBlock({ block, onStatusChange }: Props) {
   return (
     <div className="rounded-card border border-line bg-card p-4">
       <div className="flex items-center justify-between gap-2">
@@ -43,6 +47,36 @@ export default function ScheduleBlock({ block }: Props) {
       {block.topic && (
         <p className="mt-2 text-sm text-ink-muted">Topic: {block.topic}</p>
       )}
+
+      {onStatusChange && block.status === 'scheduled' && (
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            className="rounded-control bg-olive px-3 py-1.5 text-sm font-medium text-cream hover:bg-olive-dark"
+            onClick={() => onStatusChange(block.id, 'open')}
+          >
+            Open session
+          </button>
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => onStatusChange(block.id, 'canceled')}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+      {onStatusChange && block.status === 'open' && (
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => onStatusChange(block.id, 'closed')}
+          >
+            Close session
+          </button>
+        </div>
+      )}
     </div>
-  );
+  )
 }
