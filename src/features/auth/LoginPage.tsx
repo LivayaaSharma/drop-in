@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
@@ -55,14 +54,11 @@ export default function LoginPage() {
         return;
       }
 
-      // Send the user to the correct page based on their role.
-      if (profile.role === 'tutor') {
-        navigate('/tutor');
-      } else if (profile.role === 'student') {
+      // send the user to the correct page based on their role
+      if (profile.role === 'student') {
         navigate('/dashboard');
       } else {
-        setMessage('Your account has an invalid role.');
-        await supabase.auth.signOut();
+        navigate('/tutor');
       }
     } catch (error) {
       console.error('Login error:', error);
