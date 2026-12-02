@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { QueueEntry } from './types';
-import { FakeQueueService } from './queueService';
+import type { OfficeHour } from '../schedule/types';
+import { useAuth } from '../../context/useAuth';
 import { getPosition, peopleAhead, waitingForSession } from './queueRules';
-import { CURRENT_STUDENT_ID, mockSessions, getHostName } from './mockData';
-
-// One shared fake service instance. Later this becomes the real
-// SupabaseQueueService, injected instead of created here.
-const queue = new FakeQueueService();
-
-// Hardcoded for the preview; later this comes from the route (/sessions/:id).
-const SESSION_ID = 'oh-1001';
+import {
+  fetchMyActiveEntry,
+  fetchSession,
+  watchSessionEntries,
+  editQuestion,
+  leaveQueue,
+} from './supabaseQueueService';
 
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString([], {
@@ -18,51 +19,204 @@ function formatTime(iso: string): string {
   });
 }
 
+// A small centered card, reused by the loading / terminal states.
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="mx-auto max-w-md">
+      <div className="w-full rounded-card border border-line bg-card p-8 text-center">
+        {children}
+      </div>
+    </main>
+  );
+}
+
+function BackToSessions() {
+  return (
+    <Link
+      to="/sessions"
+      className="mt-4 inline-block rounded-control bg-olive px-5 py-2.5 text-[15px] font-medium text-cream hover:bg-olive-dark"
+    >
+      Back to sessions
+    </Link>
+  );
+}
+
 export default function WaitingView() {
+  const { user } = useAuth();
+
+  const [myEntryId, setMyEntryId] = useState<string | null>(null);
+  const [officeHoursId, setOfficeHoursId] = useState<string | null>(null);
+  const [session, setSession] = useState<OfficeHour | null>(null);
   const [entries, setEntries] = useState<QueueEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // Subscribe to this session's queue while the page is open; unsubscribe on
-  // close. The callback fires once immediately and on every change after.
+  // On load, ask the database for my active entry (spec 7.1). Never trust the
+  // browser, so a refresh never loses my spot.
   useEffect(() => {
-    const stop = queue.watchQueue(SESSION_ID, setEntries);
-    return stop;
-  }, []);
+    if (!user) return;
+    let active = true;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const mine = await fetchMyActiveEntry(user.id);
+        if (!active) return;
+        if (mine) {
+          setMyEntryId(mine.id);
+          setOfficeHoursId(mine.office_hours_id);
+          setSession(await fetchSession(mine.office_hours_id));
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Could not load your place in line.',
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
-  const session = mockSessions.find((s) => s.id === SESSION_ID);
-  const myEntry = entries.find(
-    (entry) =>
-      entry.student_id === CURRENT_STUDENT_ID && entry.status === 'waiting'
-  );
+  // Subscribe to the session's queue for live position updates.
+  useEffect(() => {
+    if (!officeHoursId) return;
+    const stop = watchSessionEntries(officeHoursId, setEntries, setError);
+    return stop;
+  }, [officeHoursId]);
+
+  const myEntry = myEntryId
+    ? (entries.find((e) => e.id === myEntryId) ?? null)
+    : null;
 
   async function saveEdit() {
     if (!myEntry || draft.trim() === '') return;
-    await queue.editQuestion(myEntry.id, draft.trim());
-    setEditing(false);
+    setActionError(null);
+    try {
+      const ok = await editQuestion(myEntry.id, draft.trim());
+      if (!ok) setActionError('A tutor already started helping you.');
+      setEditing(false);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Couldn't save your edit.",
+      );
+    }
   }
 
   async function leave() {
     if (!myEntry) return;
-    await queue.leave(myEntry.id);
+    setActionError(null);
+    try {
+      await leaveQueue(myEntry.id);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Couldn't leave the line.",
+      );
+    }
   }
 
-  if (!myEntry) {
+  if (loading) {
     return (
-      <main className="mx-auto max-w-md">
-        <div className="w-full rounded-card border border-line bg-card p-8 text-center">
-          <p className="font-display text-xl text-ink">You left the line.</p>
-          <p className="mt-2 text-ink-muted">
-            You can join again from the open sessions page.
-          </p>
-        </div>
-      </main>
+      <Centered>
+        <p className="text-ink-muted">Finding your place in line...</p>
+      </Centered>
     );
   }
 
+  if (error && !myEntry) {
+    return (
+      <Centered>
+        <p className="font-display text-xl text-ink">Something went wrong</p>
+        <p className="mt-2 text-ink-muted">{error}</p>
+        <BackToSessions />
+      </Centered>
+    );
+  }
+
+  // No active entry: not in a line (or already finished/left before this load).
+  if (!myEntryId) {
+    return (
+      <Centered>
+        <p className="font-display text-xl text-ink">You're not in a line.</p>
+        <p className="mt-2 text-ink-muted">
+          Join an open session to get in line and see your position.
+        </p>
+        <BackToSessions />
+      </Centered>
+    );
+  }
+
+  // Entry id known, but the live list hasn't arrived yet.
+  if (!myEntry) {
+    return (
+      <Centered>
+        <p className="text-ink-muted">Loading your place in line...</p>
+      </Centered>
+    );
+  }
+
+  // Terminal / non-waiting states (spec 7.2).
+  if (myEntry.status === 'helping') {
+    return (
+      <Centered>
+        <p className="font-display text-2xl text-ink">A tutor is helping you now</p>
+        <p className="mt-2 text-ink-muted">Head to {session?.location ?? 'the location'}.</p>
+      </Centered>
+    );
+  }
+
+  if (myEntry.status === 'done') {
+    return (
+      <Centered>
+        <p className="font-display text-2xl text-ink">You're all set 🎉</p>
+        <p className="mt-2 text-ink-muted">Thanks for coming to office hours.</p>
+        <BackToSessions />
+      </Centered>
+    );
+  }
+
+  if (myEntry.status === 'not_present') {
+    return (
+      <Centered>
+        <p className="font-display text-2xl text-ink">You were marked not present</p>
+        <p className="mt-2 text-ink-muted">
+          You missed your turn. You can join again if the session is still open.
+        </p>
+        <BackToSessions />
+      </Centered>
+    );
+  }
+
+  if (myEntry.status === 'left') {
+    return (
+      <Centered>
+        <p className="font-display text-xl text-ink">
+          {session?.status === 'canceled'
+            ? 'This session was canceled.'
+            : 'You left the line.'}
+        </p>
+        <p className="mt-2 text-ink-muted">
+          You can join again from the open sessions page.
+        </p>
+        <BackToSessions />
+      </Centered>
+    );
+  }
+
+  // Waiting: show the live position card.
   const position = getPosition(entries, myEntry.id);
   const ahead = peopleAhead(entries, myEntry.id);
-  const waiting = waitingForSession(entries, SESSION_ID);
+  const waiting = waitingForSession(entries, myEntry.office_hours_id);
 
   return (
     <main className="mx-auto max-w-md">
@@ -70,23 +224,23 @@ export default function WaitingView() {
         {/* Session header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl text-ink">
-              {session?.course}
-            </h1>
+            <h1 className="font-display text-2xl text-ink">{session?.course}</h1>
             <p className="text-sm text-ink-muted">
               {session?.location}
               {session ? ` · until ${formatTime(session.ends_at)}` : ''}
             </p>
-            {session && (
-              <p className="text-sm text-ink-muted">
-                Hosted by {getHostName(session.host_id)}
-              </p>
-            )}
           </div>
           <span className="rounded-pill bg-open-bg px-3 py-1 text-xs font-medium text-open-fg">
             Live
           </span>
         </div>
+
+        {session?.status === 'closed' && (
+          <p className="mt-3 rounded-control bg-pending-bg p-3 text-sm text-pending-fg">
+            This session is closed to new students. You keep your spot until the
+            tutor reaches you.
+          </p>
+        )}
 
         {/* Position card */}
         <div className="mt-5 rounded-card bg-navy p-6 text-center text-cream">
@@ -153,6 +307,12 @@ export default function WaitingView() {
             <p className="mt-1 break-words text-ink">{myEntry.question}</p>
           )}
         </div>
+
+        {actionError && (
+          <p role="alert" className="mt-3 text-sm text-danger">
+            {actionError}
+          </p>
+        )}
 
         {/* Actions */}
         {!editing && (
