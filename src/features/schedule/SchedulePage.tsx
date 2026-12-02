@@ -8,7 +8,7 @@ import type { NewOfficeHour, OfficeHour } from './types'
 
 export default function SchedulePage() {
   const { profile } = useAuth()
-  const canEdit = profile?.role === 'tutor' || profile?.role === 'professor'
+  const canEdit = profile?.role === 'tutor'
 
   const [blocks, setBlocks] = useState<OfficeHour[]>([])
   const [loading, setLoading] = useState(true)
