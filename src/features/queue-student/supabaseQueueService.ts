@@ -189,6 +189,50 @@ export function watchSessionEntries(
   };
 }
 
+// Live updates for one session's own row (status open -> closed / canceled), so
+// the waiting view reacts the moment a tutor closes or cancels, with no refresh.
+// Same shape as watchSessionEntries: re-fetch on any change, on reconnect, and
+// when the tab becomes visible again. Returns an unsubscribe function.
+export function watchSessionRow(
+  officeHoursId: string,
+  onChange: (session: OfficeHour | null) => void,
+  onError?: (message: string) => void,
+): () => void {
+  async function refresh() {
+    try {
+      onChange(await fetchSession(officeHoursId));
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : 'Live update failed.');
+    }
+  }
+
+  const channel = supabase
+    .channel(`student-session-${officeHoursId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'office_hours',
+        filter: `id=eq.${officeHoursId}`,
+      },
+      () => void refresh(),
+    )
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') void refresh();
+    });
+
+  function handleVisibility() {
+    if (document.visibilityState === 'visible') void refresh();
+  }
+  document.addEventListener('visibilitychange', handleVisibility);
+
+  return () => {
+    document.removeEventListener('visibilitychange', handleVisibility);
+    void supabase.removeChannel(channel);
+  };
+}
+
 // Turn a Postgres error from a join into a student-friendly message (spec 4.5).
 function toJoinError(error: { code?: string; message: string }): Error {
   if (error.code === '23505') return new Error("You're already in a line.");

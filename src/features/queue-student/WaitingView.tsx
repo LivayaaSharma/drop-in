@@ -8,6 +8,7 @@ import {
   fetchMyActiveEntry,
   fetchSession,
   watchSessionEntries,
+  watchSessionRow,
   editQuestion,
   leaveQueue,
 } from './supabaseQueueService';
@@ -95,6 +96,14 @@ export default function WaitingView() {
     return stop;
   }, [officeHoursId]);
 
+  // Subscribe to the session's own row, so a tutor closing or canceling the
+  // session reaches this screen live, without needing a refresh (spec 6.2).
+  useEffect(() => {
+    if (!officeHoursId) return;
+    const stop = watchSessionRow(officeHoursId, setSession);
+    return stop;
+  }, [officeHoursId]);
+
   const myEntry = myEntryId
     ? (entries.find((e) => e.id === myEntryId) ?? null)
     : null;
@@ -161,6 +170,22 @@ export default function WaitingView() {
     return (
       <Centered>
         <p className="text-ink-muted">Loading your place in line...</p>
+      </Centered>
+    );
+  }
+
+  // Canceled session is terminal no matter what my entry status is. We check the
+  // session here (not just the 'left' status) so this is correct the moment the
+  // session is canceled live, even if the database hasn't flipped my entry to
+  // 'left' yet (that cascade is a separate DB task).
+  if (session?.status === 'canceled') {
+    return (
+      <Centered>
+        <p className="font-display text-xl text-ink">This session was canceled.</p>
+        <p className="mt-2 text-ink-muted">
+          You can join again from the open sessions page.
+        </p>
+        <BackToSessions />
       </Centered>
     );
   }
