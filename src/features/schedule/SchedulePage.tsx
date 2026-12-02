@@ -12,7 +12,7 @@ import type { NewOfficeHour, OfficeHour, OfficeHourStatus } from './types'
 
 export default function SchedulePage() {
   const { profile } = useAuth()
-  const canEdit = profile?.role === 'tutor'
+  const canEdit = profile?.role === 'staff'
 
   const [blocks, setBlocks] = useState<OfficeHour[]>([])
   const [loading, setLoading] = useState(true)
