@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 
 import AppShell from './components/AppShell';
-import PageHeader from './components/ui/PageHeader';
 import EmptyState from './components/ui/EmptyState';
 
 import TutorQueuePage from './features/queue-tutor/TutorQueuePage';
@@ -12,6 +11,8 @@ import JoinQueueForm from './features/queue-student/JoinQueueForm'; //TEMP (Liv)
 import WaitingView from './features/queue-student/WaitingView'; //TEMP (Liv)
 import SessionCard from './features/queue-student/SessionCard';
 import { mockSessions, mockQueueEntries } from './features/queue-student/mockData';
+
+import SchedulePage from './features/schedule/SchedulePage';
 
 function waitingCount(sessionId: string): number {
   return mockQueueEntries.filter(
@@ -103,27 +104,7 @@ function DashboardPage() {
   );
 }
 
-// Placeholder so the nav link works. Joseph owns the real weekly schedule
-// (Area 2) — this is a visual stand-in until his page is merged.
-function SchedulePage() {
-  return (
-    <div className="space-y-8">
-      <PageHeader title="Schedule" subtitle="Office hours for the week." />
-      <EmptyState
-        title="Not available yet"
-        message="The weekly schedule will appear here."
-        action={
-          <Link
-            to="/sessions"
-            className="rounded-control bg-olive px-5 py-2.5 text-[15px] font-medium text-cream hover:bg-olive-dark"
-          >
-            Open sessions
-          </Link>
-        }
-      />
-    </div>
-  );
-}
+
 
 export default function App() {
   return (
