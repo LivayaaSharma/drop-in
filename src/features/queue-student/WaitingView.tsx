@@ -226,7 +226,7 @@ export default function WaitingView() {
     return (
       <Centered>
         <p className="font-display text-xl text-ink">
-          {session?.status === 'canceled'
+          {String(session?.status) === 'canceled'
             ? 'This session was canceled.'
             : 'You left the line.'}
         </p>

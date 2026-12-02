@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
 
 import QueueCard from './QueueCard';
 import {
@@ -14,17 +15,85 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { supabase } from '../../lib/supabase';
 
-// Temporary demo information until session details come from Supabase.
-const hostingContext = {
-  course: 'CS180',
-  location: 'WCH 110',
-  host: 'Priya Nathan',
+type SessionDetails = {
+  id: string;
+  host_id: string;
+  course: string;
+  topic: string | null;
+  location: string;
+  status: string;
+  hostName: string;
 };
 
 export default function TutorQueuePage() {
+  const { profile } = useAuth();
+
   // Identify which office hours session the tutor is viewing.
   const [searchParams] = useSearchParams();
   const officeHoursId = searchParams.get('officeHoursId');
+
+  // Load the real session and host for the page header.
+  const [session, setSession] = useState<SessionDetails | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!officeHoursId) {
+      setSession(null);
+      setSessionError(null);
+      return;
+    }
+
+    let active = true;
+
+    async function loadSession() {
+      setSessionLoading(true);
+      setSession(null);
+      setSessionError(null);
+
+      try {
+        const { data: officeHour, error: officeHourError } = await supabase
+          .from('office_hours')
+          .select('id, host_id, course, topic, location, status')
+          .eq('id', officeHoursId!)
+          .maybeSingle();
+
+        if (officeHourError) throw officeHourError;
+        if (!officeHour) throw new Error('Office hours session not found.');
+
+        const { data: host, error: hostError } = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', officeHour.host_id)
+          .maybeSingle();
+
+        if (hostError) throw hostError;
+
+        if (active) {
+          setSession({
+            ...officeHour,
+            hostName: host?.full_name ?? 'Unknown host',
+          });
+        }
+      } catch (err) {
+        if (active) {
+          setSessionError(
+            err instanceof Error ? err.message : 'Unable to load session details.',
+          );
+        }
+      } finally {
+        if (active) setSessionLoading(false);
+      }
+    }
+
+    void loadSession();
+    return () => { active = false; };
+  }, [officeHoursId]);
+
+  const isStaffHost =
+    profile?.role === 'staff' &&
+    profile.id === session?.host_id &&
+    session?.id === officeHoursId;
 
   // Store the queue and database request states.
   const [entries, setEntries] = useState<TutorQueueEntry[]>([]);
@@ -42,7 +111,7 @@ export default function TutorQueuePage() {
 
   // Task 4.3: Load queue entries when the session changes.
   useEffect(() => {
-    if (!officeHoursId) return;
+    if (!officeHoursId || !isStaffHost) return;
 
     let cancelled = false;
 
@@ -80,11 +149,11 @@ export default function TutorQueuePage() {
     return () => {
       cancelled = true;
     };
-  }, [officeHoursId]);
+  }, [officeHoursId, isStaffHost]);
 
   // Task 4.5: Listen for changes to the selected queue.
   useEffect(() => {
-    if (!officeHoursId) return;
+    if (!officeHoursId || !isStaffHost) return;
 
     let active = true;
     let refreshVersion = 0;
@@ -149,7 +218,7 @@ export default function TutorQueuePage() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       void supabase.removeChannel(channel);
     };
-  }, [officeHoursId]);
+  }, [officeHoursId, isStaffHost]);
 
   // Task 4.6: Select or deselect a student for grouping.
   function updateSelection(id: string, selected: boolean) {
@@ -162,7 +231,7 @@ export default function TutorQueuePage() {
 
   // Task 4.6: Assign a shared group ID to selected waiting students.
   async function groupSelectedStudents() {
-    if (!officeHoursId || grouping || updateInProgress.current) return;
+    if (!officeHoursId || !isStaffHost || grouping || updateInProgress.current) return;
 
     // Only include students who are still waiting and ungrouped.
     const eligibleIds = selectedEntryIds.filter((id) =>
@@ -205,7 +274,7 @@ export default function TutorQueuePage() {
   async function updateStatus(id: string, newStatus: QueueStatus) {
     const entry = entries.find((student) => student.id === id);
 
-    if (!entry || !officeHoursId || updateInProgress.current) return;
+    if (!entry || !officeHoursId || !isStaffHost || updateInProgress.current) return;
 
     updateInProgress.current = true;
     setPendingEntryId(id);
@@ -269,8 +338,50 @@ export default function TutorQueuePage() {
       <main className="mx-auto max-w-4xl p-6">
         <PageHeader
           title="Tutor queue"
-          subtitle="Select an office hours session to view its queue."
+          subtitle="Select an open session from the weekly schedule to view its queue."
         />
+        <Link to="/schedule" className="mt-4 inline-block text-olive underline">
+          Go to weekly schedule
+        </Link>
+      </main>
+    );
+  }
+
+  // Do not render queue information until the session and host are verified.
+  // Staff members may only view queues for sessions they personally host.
+  if (sessionError) {
+    return (
+      <main className="mx-auto max-w-4xl p-6">
+        <PageHeader title="Tutor queue" subtitle="Unable to load this session." />
+        <p role="alert" className="mt-4 text-red-600">{sessionError}</p>
+        <Link to="/schedule" className="mt-4 inline-block text-olive underline">
+          Back to weekly schedule
+        </Link>
+      </main>
+    );
+  }
+
+  if (sessionLoading || !session || session.id !== officeHoursId) {
+    return (
+      <main className="mx-auto max-w-4xl p-6">
+        <PageHeader title="Tutor queue" subtitle="Checking session access..." />
+      </main>
+    );
+  }
+
+  if (!isStaffHost) {
+    return (
+      <main className="mx-auto max-w-4xl p-6">
+        <PageHeader
+          title="Access denied"
+          subtitle="Only the staff member hosting this session can view or manage its tutor queue."
+        />
+        <Link
+          to={profile?.role === 'student' ? '/dashboard' : '/schedule'}
+          className="mt-4 inline-block text-olive underline"
+        >
+          {profile?.role === 'student' ? 'Back to dashboard' : 'Back to weekly schedule'}
+        </Link>
       </main>
     );
   }
@@ -282,20 +393,26 @@ export default function TutorQueuePage() {
         subtitle={`${waitingStudents.length} waiting · ${helpingStudents.length} being helped`}
       />
 
-      {/* Temporary session details from the team's UI. */}
-      <div className="rounded-card border border-line bg-sunken p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-display text-lg text-ink">
-              {hostingContext.course}
-            </p>
-            <p className="text-sm text-ink-muted">
-              {hostingContext.location} · Hosted by {hostingContext.host}
-            </p>
+      {/* This header is visible only to the verified staff host. */}
+      {session && (
+        <div className="rounded-card border border-line bg-sunken p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-display text-lg text-ink">{session.course}</p>
+              <p className="text-sm text-ink-muted">
+                {session.location} · Hosted by {session.hostName}
+              </p>
+              {session.topic && (
+                <p className="mt-1 text-sm text-ink-muted">{session.topic}</p>
+              )}
+              <p className="mt-1 text-xs text-ink-muted">
+                Session status: {session.status}
+              </p>
+            </div>
+            {isStaffHost && <Badge tone="active">You're hosting</Badge>}
           </div>
-          <Badge tone="active">You're hosting</Badge>
         </div>
-      </div>
+      )}
 
       {loading && <p className="text-ink-muted">Loading student queue...</p>}
 
@@ -326,7 +443,7 @@ export default function TutorQueuePage() {
                     key={student.id}
                     student={student}
                     onStatusChange={updateStatus}
-                    disabled={pendingEntryId !== null || grouping}
+                    disabled={!isStaffHost || pendingEntryId !== null || grouping}
                     groupNumber={
                       student.groupId
                         ? groupNumbers.get(student.groupId)
@@ -353,6 +470,7 @@ export default function TutorQueuePage() {
                 variant="accent"
                 size="sm"
                 disabled={
+                  !isStaffHost ||
                   grouping ||
                   pendingEntryId !== null ||
                   eligibleSelectedIds.length < 2
@@ -375,7 +493,7 @@ export default function TutorQueuePage() {
                     student={student}
                     position={index + 1}
                     onStatusChange={updateStatus}
-                    disabled={pendingEntryId !== null || grouping}
+                    disabled={!isStaffHost || pendingEntryId !== null || grouping}
                     selected={eligibleSelectedIds.includes(student.id)}
                     onSelectionChange={updateSelection}
                     groupNumber={

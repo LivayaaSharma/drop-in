@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/useAuth'
 import type { OfficeHour, OfficeHourStatus } from './types'
 
 const statusStyles: Record<OfficeHourStatus, string> = {
@@ -30,6 +32,10 @@ const buttonClass =
   'rounded-control border border-line-strong px-3 py-1.5 text-sm font-medium text-ink hover:bg-field'
 
 export default function ScheduleBlock({ block, onStatusChange }: Props) {
+  const { profile } = useAuth()
+  const isStaffHost = profile?.role === 'staff' && profile.id === block.host_id
+  const canManage = isStaffHost && Boolean(onStatusChange)
+
   return (
     <div className="rounded-card border border-line bg-card p-4">
       <div className="flex items-center justify-between gap-2">
@@ -48,7 +54,7 @@ export default function ScheduleBlock({ block, onStatusChange }: Props) {
         <p className="mt-2 text-sm text-ink-muted">Topic: {block.topic}</p>
       )}
 
-      {onStatusChange && block.status === 'scheduled' && (
+      {canManage && onStatusChange && block.status === 'scheduled' && (
         <div className="mt-3 flex gap-2">
           <button
             type="button"
@@ -66,8 +72,14 @@ export default function ScheduleBlock({ block, onStatusChange }: Props) {
           </button>
         </div>
       )}
-      {onStatusChange && block.status === 'open' && (
-        <div className="mt-3 flex gap-2">
+      {canManage && onStatusChange && block.status === 'open' && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            to={`/tutor?officeHoursId=${encodeURIComponent(block.id)}`}
+            className="rounded-control bg-olive px-3 py-1.5 text-sm font-medium text-cream hover:bg-olive-dark"
+          >
+            View tutor queue
+          </Link>
           <button
             type="button"
             className={buttonClass}
