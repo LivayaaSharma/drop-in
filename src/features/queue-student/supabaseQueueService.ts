@@ -233,6 +233,36 @@ export function watchSessionRow(
   };
 }
 
+// Live updates for the open-sessions list. Fires onChange whenever an office
+// hours row changes (a session is opened, closed, or canceled) or a queue entry
+// changes (so the "N in line" counts stay fresh). The caller re-fetches the list
+// in response. Also fires when the tab becomes visible again. Returns unsubscribe.
+export function subscribeOpenSessions(onChange: () => void): () => void {
+  const channel = supabase
+    .channel('student-open-sessions')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'office_hours' },
+      () => onChange(),
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'queue_entries' },
+      () => onChange(),
+    )
+    .subscribe();
+
+  function handleVisibility() {
+    if (document.visibilityState === 'visible') onChange();
+  }
+  document.addEventListener('visibilitychange', handleVisibility);
+
+  return () => {
+    document.removeEventListener('visibilitychange', handleVisibility);
+    void supabase.removeChannel(channel);
+  };
+}
+
 // Turn a Postgres error from a join into a student-friendly message (spec 4.5).
 function toJoinError(error: { code?: string; message: string }): Error {
   if (error.code === '23505') return new Error("You're already in a line.");

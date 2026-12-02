@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { OfficeHour } from '../schedule/types';
-import { fetchOpenSessions, fetchWaitingCounts } from './supabaseQueueService';
+import {
+  fetchOpenSessions,
+  fetchWaitingCounts,
+  subscribeOpenSessions,
+} from './supabaseQueueService';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import SessionCard from './SessionCard';
@@ -16,17 +20,21 @@ export default function SessionList() {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
 
-    async function load() {
-      setLoading(true);
-      setError(null);
+    // Load the open sessions and their waiting counts. Called once immediately
+    // (so the list always loads), then again whenever the subscription reports a
+    // change, so the list stays live as tutors open/close sessions and students
+    // join or leave.
+    async function refresh() {
       try {
         const open = await fetchOpenSessions();
         const waiting = await fetchWaitingCounts(open.map((s) => s.id));
-        if (active) {
-          setSessions(open);
-          setCounts(waiting);
-        }
+        if (!active) return;
+        setSessions(open);
+        setCounts(waiting);
+        setError(null);
       } catch (err) {
         if (active) {
           setError(
@@ -38,9 +46,12 @@ export default function SessionList() {
       }
     }
 
-    void load();
+    void refresh();
+    const stop = subscribeOpenSessions(() => void refresh());
+
     return () => {
       active = false;
+      stop();
     };
   }, [reloadKey]);
 
