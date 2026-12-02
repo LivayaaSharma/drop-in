@@ -70,6 +70,12 @@ beforeEach(() => {
       return () => {};
     },
   );
+  vi.mocked(queueService.watchSessionRow).mockImplementation(
+    (_officeHoursId, onChange) => {
+      onChange(session);
+      return () => {};
+    },
+  );
   vi.mocked(queueService.editQuestion).mockResolvedValue(true);
   vi.mocked(queueService.leaveQueue).mockResolvedValue(true);
 });
@@ -101,5 +107,21 @@ describe('WaitingView', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Leave line' }));
     expect(queueService.leaveQueue).toHaveBeenCalledWith('me');
+  });
+
+  it('shows the canceled screen when the session is canceled', async () => {
+    const canceled = { ...session, status: 'canceled' as const };
+    vi.mocked(queueService.fetchSession).mockResolvedValue(canceled);
+    vi.mocked(queueService.watchSessionRow).mockImplementation(
+      (_officeHoursId, onChange) => {
+        onChange(canceled);
+        return () => {};
+      },
+    );
+
+    renderView();
+    expect(
+      await screen.findByText('This session was canceled.'),
+    ).toBeInTheDocument();
   });
 });
