@@ -3,8 +3,12 @@ import { useAuth } from '../../context/useAuth'
 import { supabase } from '../../lib/supabase'
 import AddOfficeHoursForm from './AddOfficeHoursForm'
 import WeeklySchedule from './WeeklySchedule'
-import { addOfficeHour, getOfficeHours } from './scheduleApi'
-import type { NewOfficeHour, OfficeHour } from './types'
+import {
+  addOfficeHour,
+  getOfficeHours,
+  updateOfficeHourStatus,
+} from './scheduleApi'
+import type { NewOfficeHour, OfficeHour, OfficeHourStatus } from './types'
 
 export default function SchedulePage() {
   const { profile } = useAuth()
@@ -13,6 +17,7 @@ export default function SchedulePage() {
   const [blocks, setBlocks] = useState<OfficeHour[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -49,6 +54,20 @@ export default function SchedulePage() {
     setBlocks((prev) => [...prev, saved])
   }
 
+  async function handleStatusChange(id: string, status: OfficeHourStatus) {
+    setActionError('')
+    try {
+      const updated = await updateOfficeHourStatus(id, status)
+      setBlocks((prev) => prev.map((b) => (b.id === id ? updated : b)))
+    } catch (err) {
+      console.error(
+        'updateOfficeHourStatus failed:',
+        err instanceof Error ? err.message : JSON.stringify(err),
+      )
+      setActionError('Could not update that session. Please try again.')
+    }
+  }
+
   return (
     <div>
       <h1 className="font-display text-4xl text-ink">Weekly schedule</h1>
@@ -66,7 +85,17 @@ export default function SchedulePage() {
             {loadError}
           </p>
         )}
-        {!loading && !loadError && <WeeklySchedule blocks={blocks} />}
+        {actionError && (
+          <p className="mb-4 rounded-control bg-problem-bg px-3 py-2 text-problem-fg">
+            {actionError}
+          </p>
+        )}
+        {!loading && !loadError && (
+          <WeeklySchedule
+            blocks={blocks}
+            onStatusChange={canEdit ? handleStatusChange : undefined}
+          />
+        )}
       </div>
     </div>
   )
