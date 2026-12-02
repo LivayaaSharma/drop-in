@@ -28,15 +28,18 @@ BEGIN
     RAISE EXCEPTION 'Select at least two different queue entries.';
   END IF;
 
-  -- Only the session host can group students.
+  -- Only staff hosting this session may group students.
   IF NOT EXISTS (
     SELECT 1
-    FROM public.office_hours
-    WHERE id = p_office_hours_id
-      AND host_id = auth.uid()
+    FROM public.office_hours o
+    JOIN public.profiles p ON p.id = o.host_id
+    WHERE o.id = p_office_hours_id
+      AND o.host_id = auth.uid()
+      AND p.role = 'staff'
   ) THEN
     RAISE EXCEPTION 'You are not authorized to group this queue.';
   END IF;
+
 
   -- Lock the selected rows to prevent conflicting updates.
   PERFORM id
