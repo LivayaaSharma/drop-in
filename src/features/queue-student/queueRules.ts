@@ -1,6 +1,6 @@
 import type { QueueEntry } from './types';
 
-// Position is derived from the list, never stored. See NOTES-queue-logic-design.
+// Position is derived from the list, never stored. 
 // A student's position = how many waiting entries in the same session joined
 // before them, plus one. Only 'waiting' entries occupy a spot in line.
 

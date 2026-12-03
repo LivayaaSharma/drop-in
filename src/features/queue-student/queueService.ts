@@ -3,12 +3,8 @@ import { mockQueueEntries, CURRENT_STUDENT_ID } from './mockData';
 
 // Pages depend on this interface, never on Supabase directly. There are two
 // implementations: FakeQueueService (in-memory, below) and later a
-// SupabaseQueueService (real DB + Realtime). Swapping one for the other is a
-// one-line change. See NOTES-queue-logic-design.
+// SupabaseQueueService (real DB + Realtime). 
 //
-// NOTE: the tutor-side methods (markHelping/markDone/markNotPresent/group) are
-// part of the shared QueueService in our design doc, but belong to Ryan's area.
-// This file is a proposal — the final home is likely src/lib (team decision).
 
 export type Unsubscribe = () => void;
 
