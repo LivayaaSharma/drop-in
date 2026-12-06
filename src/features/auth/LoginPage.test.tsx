@@ -127,7 +127,7 @@ describe('LoginPage', () => {
     });
   });
 
-  it('redirects a tutor to the tutor page after login', async () => {
+  it('redirects staff to the tutor page after login', async () => {
     const user = userEvent.setup();
 
     mockSignInWithPassword.mockResolvedValue({
@@ -138,7 +138,7 @@ describe('LoginPage', () => {
     });
 
     mockSingle.mockResolvedValue({
-      data: { role: 'tutor' },
+      data: { role: 'staff' },
       error: null,
     });
 
